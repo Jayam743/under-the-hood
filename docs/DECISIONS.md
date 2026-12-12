@@ -18,3 +18,10 @@ Append-only. Each entry: decision, why, what we rejected.
 
 Closest: Brilliant, Sololearn, Exponent, Educative/Grokking (closed, $120–250/yr); Feynman-style AI apps (general, not CS-interview); recallmd, interview-flashcard (OSS, no gamification/grading).
 **Our gap:** teach-it-back graded against curated CS key points + short follow-up chains on a spaced-repetition schedule + a prerequisite concept graph + step-ordering drills, all free and open source.
+
+## 2026-12-12: Visual direction
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 8 | **Direction: Hum** (card stock that presses down: warm paper, bright yellow/mint/red tiles, chunky 0-blur bottom shadows, Fredoka, a winding track path). Preview kept in `docs/design/directions-preview.html`. | Friendly and game-like, fits a daily streak habit. The user picked it from three previewed directions. | Wayfind (editorial/quiet), Vantage (dark instrument) |
+| 9 | **Interaction set for v1 UI**: swipeable question-card carousel, up-next concept carousel, tap-to-order step tiles, streak calendar strip. Kept straightforward, no gimmicks. | Requested by the user alongside the direction pick. | Heavier gamification (XP shop, leagues) until accounts exist |

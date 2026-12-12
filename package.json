@@ -10,6 +10,7 @@
     "build": "npm run validate:content && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/",
     "validate:content": "node scripts/validate-content.ts"
   },
   "dependencies": {

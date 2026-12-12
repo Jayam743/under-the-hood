@@ -64,6 +64,28 @@ export function normalize(text: string): string {
 
 const TOKEN_COVERAGE = 0.6
 
+/** Longest answer the UI accepts (also bounds matcher work). */
+export const MAX_ANSWER_LENGTH = 4000
+
+/**
+ * Proximity: keyword coverage only counts when the matched keywords sit inside one window of answer
+ * tokens (stop words included). Window = max(12, 3 x number of keywords), so a long key point gets more
+ * room but keywords scattered across an essay no longer add up to a hit. Synonym phrases are exempt.
+ */
+export const proximityWindow = (keywordCount: number): number => Math.max(12, keywordCount * 3)
+
+/** Best window of answer tokens: the matching tokens of the most distinct wanted stems within `size` tokens. */
+function bestWindow(answer: Tok[], wanted: string[], size: number): { distinct: number; toks: Tok[] } {
+  const want = new Set(wanted)
+  let best: { distinct: number; toks: Tok[] } = { distinct: 0, toks: [] }
+  for (let i = 0; i < answer.length; i++) {
+    const toks = answer.slice(i, i + size).filter((t) => want.has(t.stem))
+    const distinct = new Set(toks.map((t) => t.stem)).size
+    if (distinct > best.distinct) best = { distinct, toks }
+  }
+  return best
+}
+
 function phraseSpan(answer: Tok[], phrase: string[]): Tok[] | null {
   if (phrase.length === 0) return null
   for (let i = 0; i + phrase.length <= answer.length; i++) {
@@ -86,9 +108,8 @@ export function matchKeyPoint(answerText: string, kp: KeyPoint, answerToks = tok
 
   const wanted = [...new Set(tokenize(kp.text).map((t) => t.stem).filter((s) => !STOP.has(s)))]
   if (wanted.length > 0) {
-    const found = wanted.map((w) => answerToks.filter((t) => t.stem === w))
-    const matched = found.filter((f) => f.length > 0)
-    if (matched.length / wanted.length >= TOKEN_COVERAGE) return toResult(matched.flatMap((f) => f))
+    const best = bestWindow(answerToks, wanted, proximityWindow(wanted.length))
+    if (best.distinct / wanted.length >= TOKEN_COVERAGE) return toResult(best.toks)
   }
   return { id: kp.id, hit: false }
 }

@@ -1,0 +1,275 @@
+<title>Under-the-hood directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;800&family=Chivo:wght@400;500;700&family=Fredoka:wght@400;500;600;700&family=Geologica:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: page chrome is a quiet neutral; each direction section carries its own fixed world inside phone frames. */
+:root{
+  --bg:oklch(97% 0.004 250); --fg:oklch(20% 0.01 260); --muted:oklch(48% 0.012 260); --line:oklch(88% 0.006 250); --chip:oklch(93% 0.006 250); --sel:oklch(20% 0.01 260); --sel-fg:oklch(98% 0.003 250);
+  --ui:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:oklch(17% 0.008 260);--fg:oklch(94% 0.004 250);--muted:oklch(70% 0.01 260);--line:oklch(30% 0.01 260);--chip:oklch(24% 0.01 260);--sel:oklch(94% 0.004 250);--sel-fg:oklch(17% 0.008 260);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:oklch(17% 0.008 260);--fg:oklch(94% 0.004 250);--muted:oklch(70% 0.01 260);--line:oklch(30% 0.01 260);--chip:oklch(24% 0.01 260);--sel:oklch(94% 0.004 250);--sel-fg:oklch(17% 0.008 260);color-scheme:dark}
+html,body{overflow-x:clip}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--ui)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+header.top h1{font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);max-width:62ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 28px}
+.tabs button{font:500 14px var(--ui);padding:10px 14px;min-height:44px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--sel);color:var(--sel-fg);border-color:var(--sel)}
+.tabs button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.dir{display:grid;gap:18px}
+.dir-head h2{margin:0;font-size:1.25rem}
+.dir-head p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.dir-head .rec{font:600 12px var(--ui);background:var(--sel);color:var(--sel-fg);padding:3px 8px;border-radius:6px;margin-left:8px;vertical-align:middle}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+.phone{width:100%;max-width:340px;justify-self:center;aspect-ratio:9/18.5;overflow:hidden;border-radius:28px;border:1px solid var(--line);box-shadow:0 20px 40px -28px oklch(10% 0.01 260/.5);display:flex;flex-direction:column}
+.cap{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+.note{margin-top:28px;font-size:13px;color:var(--muted)}
+.scr{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:22px 18px}
+
+/* ───────── Wayfind: transit signage ───────── */
+.wf{--p:oklch(95.5% 0.006 250);--p2:oklch(91% 0.009 250);--p3:oklch(99.5% 0.005 250);--ink:oklch(16% 0.014 262);--ink2:oklch(29% 0.014 262);--mu:oklch(47% 0.016 260);--ru:oklch(80% 0.011 250);--iru:oklch(34% 0.014 262);--co:oklch(51% 0.22 264);--am:oklch(81% 0.16 82);--amt:oklch(45% 0.11 70);--on:oklch(99.5% 0.003 250);
+  --mono:"Chivo Mono",ui-monospace,monospace;--prose:"Chivo",system-ui,sans-serif;
+  background:var(--p);color:var(--ink);font:400 14px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.wf .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:10px;font-weight:800}
+.wf .bar small{font-weight:500;color:var(--mu)}
+.wf .plate{background:var(--ink);color:var(--on);border:2px solid var(--ink);padding:14px;display:flex;justify-content:space-between;align-items:end}
+.wf .plate .big{font-size:56px;font-weight:800;line-height:.9;color:var(--am);letter-spacing:-.03em}
+.wf .plate .lab{font-weight:500;font-size:13px;color:oklch(80% 0.01 250)}
+.wf h3{margin:0;font-size:15px;font-weight:800}
+.wf table{width:100%;border-collapse:collapse;font-size:13px}
+.wf th{font-weight:500;text-align:left;color:var(--mu);border-bottom:2px solid var(--ink);padding:4px 0}
+.wf td{border-bottom:1px solid var(--ru);padding:9px 0}
+.wf td.n{text-align:right;font-weight:800}
+.wf .sw{display:inline-block;width:9px;height:9px;background:var(--co);margin-right:6px}
+.wf .late{background:var(--am);color:var(--ink);padding:1px 6px;font-weight:800}
+.wf .btn{background:var(--co);color:var(--on);border:2px solid var(--co);font:800 15px var(--mono);padding:14px;text-align:center;margin-top:auto}
+.wf .line{position:relative;padding-left:30px;display:grid;gap:18px}
+.wf .line::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:4px;background:var(--co)}
+.wf .st{position:relative}
+.wf .st::before{content:"";position:absolute;left:-28px;top:2px;width:16px;height:16px;background:var(--p3);border:3px solid var(--ink)}
+.wf .st.done::before{background:var(--ink)}
+.wf .st.lock{color:var(--mu)} .wf .st.lock::before{border-color:var(--ru)}
+.wf .st b{font-weight:800;display:block} .wf .st span{font-size:12px;color:var(--mu)}
+.wf .st .due{color:var(--co);font-weight:500}
+.wf .ans{font:400 14px/1.55 var(--prose);background:var(--p3);border:2px solid var(--ink);padding:10px}
+.wf .kp{display:flex;gap:10px;align-items:start;font:400 13px/1.45 var(--prose);padding:8px 0;border-bottom:1px solid var(--ru)}
+.wf .box{flex:none;width:20px;height:20px;border:2px solid var(--ink);display:grid;place-items:center;font:800 12px var(--mono)}
+.wf .box.on{background:var(--ink);color:var(--on)}
+.wf .rate{display:grid;grid-template-columns:repeat(4,1fr);margin-top:auto}
+.wf .rate div{border:2px solid var(--ink);margin-left:-2px;padding:10px 0;text-align:center;font-weight:500;font-size:13px}
+.wf .rate div:first-child{margin-left:0}
+.wf .rate .on{background:var(--ink);color:var(--on)}
+
+/* ───────── Hum: card stock, playful ───────── */
+.hm{--p:oklch(96% 0.025 95);--p2:oklch(92% 0.04 95);--card:oklch(99% 0.01 95);--ink:oklch(22% 0.03 265);--mu:oklch(48% 0.03 265);--y:oklch(86% 0.16 95);--r:oklch(70% 0.17 25);--b:oklch(50% 0.17 255);--mint:oklch(87% 0.09 160);--mintd:oklch(45% 0.1 160);--edge:oklch(80% 0.04 90);
+  --f:"Fredoka",system-ui,sans-serif;background:var(--p);color:var(--ink);font:400 15px/1.45 var(--f)}
+.hm .bar{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:18px}
+.hm .pill{background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;box-shadow:0 3px 0 var(--edge)}
+.hm .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 4px 0 var(--edge)}
+.hm .streak{display:flex;align-items:center;gap:14px}
+.hm .streak .big{font-size:52px;font-weight:700;line-height:1;background:var(--y);border-radius:16px;padding:6px 14px;box-shadow:0 4px 0 oklch(70% 0.14 85)}
+.hm .streak small{color:var(--mu)}
+.hm h3{margin:0;font-size:17px;font-weight:600}
+.hm .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.hm .tag{border-radius:10px;padding:3px 10px;font-weight:600;font-size:13px;color:var(--ink)}
+.hm .btn{margin-top:auto;background:var(--y);border-radius:16px;padding:14px;text-align:center;font-weight:600;font-size:17px;box-shadow:0 5px 0 oklch(70% 0.14 85)}
+.hm .path{display:grid;gap:12px;justify-items:center}
+.hm .node{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;text-align:center;box-shadow:0 5px 0 var(--edge);background:var(--card)}
+.hm .node.done{background:var(--mint);box-shadow:0 5px 0 var(--mintd)}
+.hm .node.due{background:var(--y);box-shadow:0 5px 0 oklch(70% 0.14 85)}
+.hm .node.lock{opacity:.5}
+.hm .node:nth-child(2n){transform:translateX(40px)} .hm .node:nth-child(3n){transform:translateX(-40px)}
+.hm .ans{background:var(--card);border-radius:14px;padding:12px;font-size:14px;box-shadow:0 3px 0 var(--edge)}
+.hm .kp{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.hm .box{flex:none;width:26px;height:26px;border-radius:8px;background:var(--card);box-shadow:0 3px 0 var(--edge);display:grid;place-items:center;font-weight:700}
+.hm .box.on{background:var(--mint);box-shadow:0 3px 0 var(--mintd)}
+
+/* ───────── Vantage: dark instrument ───────── */
+.vt{--p:oklch(15% 0.015 250);--p2:oklch(20% 0.015 250);--ink:oklch(93% 0.01 240);--mu:oklch(66% 0.015 240);--hair:oklch(32% 0.015 250);--lime:oklch(90% 0.2 125);--limed:oklch(30% 0.08 125);
+  --f:"Geologica",system-ui,sans-serif;background:var(--p);color:var(--ink);font:300 14px/1.5 var(--f);font-variant-numeric:tabular-nums}
+.vt .bar{display:flex;justify-content:space-between;align-items:center;font-weight:400;font-size:16px}
+.vt .bar small{color:var(--mu)}
+.vt .frame{position:relative;padding:16px;border:1px solid var(--hair)}
+.vt .frame::before,.vt .frame::after{content:"";position:absolute;width:8px;height:8px;border-color:var(--ink);border-style:solid}
+.vt .frame::before{top:-1px;left:-1px;border-width:1px 0 0 1px} .vt .frame::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.vt .big{font-size:60px;font-weight:300;line-height:1;letter-spacing:-.03em}
+.vt .big em{font-style:normal;font-size:16px;color:var(--mu);margin-left:6px}
+.vt .stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px}
+.vt .stats div{border-left:1px solid var(--hair);padding-left:8px;font-size:12px;color:var(--mu)}
+.vt .stats b{display:block;color:var(--ink);font-weight:400;font-size:17px}
+.vt h3{margin:0;font-weight:400;font-size:15px}
+.vt .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--hair)}
+.vt .row .lv{color:var(--lime)}
+.vt .btn{margin-top:auto;background:var(--lime);color:oklch(15% 0.02 125);border-radius:999px;padding:13px;text-align:center;font-weight:500}
+.vt svg{width:100%;height:auto;display:block}
+.vt .ans{border:1px solid var(--hair);padding:12px;font-size:14px}
+.vt .kp{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair);font-size:13px}
+.vt .tog{flex:none;width:34px;height:20px;border-radius:999px;background:var(--hair);position:relative}
+.vt .tog::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.vt .tog.on{background:var(--lime)} .vt .tog.on::after{left:17px;background:oklch(15% 0.02 125)}
+.vt mark{background:var(--limed);color:var(--ink);padding:0 2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <h1>Pick a look for under-the-hood</h1>
+  <p>The same three screens in each direction: Today, the URL track map, and a graded teach-back answer. Sample data only.</p>
+</header>
+
+<div class="tabs" role="group" aria-label="Direction">
+  <button type="button" data-show="all" aria-pressed="true">All three</button>
+  <button type="button" data-show="wf" aria-pressed="false">1 · Wayfind</button>
+  <button type="button" data-show="hm" aria-pressed="false">2 · Hum</button>
+  <button type="button" data-show="vt" aria-pressed="false">3 · Vantage</button>
+</div>
+
+<div id="dirs" style="display:grid;gap:48px">
+
+<!-- WAYFIND -->
+<section class="dir" data-dir="wf">
+  <div class="dir-head"><h2>1 · Wayfind <span class="rec">recommended</span></h2>
+  <p>Transit signage. Concepts are stations on a line, the review queue is a departure board, and the streak is a figure on a sign. Mono for signage, a sans for reading and writing answers.</p></div>
+  <div class="phones">
+    <div><div class="phone wf"><div class="scr">
+      <div class="bar">under-the-hood <small>Sat 12 Dec</small></div>
+      <div class="plate"><div><div class="lab">Day streak</div><div class="big">12</div></div><div class="lab">31 reviews this week</div></div>
+      <h3>Due now</h3>
+      <table><thead><tr><th>Concept</th><th>Cards</th><th style="text-align:right">Due</th></tr></thead><tbody>
+        <tr><td><span class="sw"></span>DNS</td><td>3</td><td class="n">now</td></tr>
+        <tr><td><span class="sw"></span>TCP vs UDP</td><td>2</td><td class="n">now</td></tr>
+        <tr><td><span class="sw"></span>Ports</td><td>1</td><td class="n"><span class="late">2 days late</span></td></tr>
+        <tr><td><span class="sw"></span>TLS</td><td>4</td><td class="n">new</td></tr>
+      </tbody></table>
+      <div class="btn">Start 10 cards</div>
+    </div></div><div class="cap">Today</div></div>
+
+    <div><div class="phone wf"><div class="scr">
+      <div class="bar">URL line <small>4 of 7</small></div>
+      <div class="line">
+        <div class="st done"><b>IP address</b><span>Reviewed, next in 9 days</span></div>
+        <div class="st done"><b>DNS</b><span class="due">3 cards due now</span></div>
+        <div class="st done"><b>Ports</b><span>Next in 2 days</span></div>
+        <div class="st done"><b>TCP vs UDP</b><span class="due">2 cards due now</span></div>
+        <div class="st"><b>TLS</b><span>Unlocked, 4 new cards</span></div>
+        <div class="st lock"><b>HTTP</b><span>Needs TCP vs UDP</span></div>
+        <div class="st lock"><b>The full journey</b><span>Needs DNS, TLS, HTTP</span></div>
+      </div>
+    </div></div><div class="cap">Track map</div></div>
+
+    <div><div class="phone wf"><div class="scr">
+      <div class="bar">Teach it back <small>DNS</small></div>
+      <h3>Explain DNS like I'm 12.</h3>
+      <div class="ans">It's like the phone book of the internet. You type a name, and your computer asks a resolver, which asks other servers until it finds the IP address. Then it caches it.</div>
+      <div>
+        <div class="kp"><span class="box on">✓</span>Turns a name into an IP address</div>
+        <div class="kp"><span class="box on">✓</span>A recursive resolver does the lookup for you</div>
+        <div class="kp"><span class="box"></span>Root, then TLD, then authoritative servers</div>
+        <div class="kp"><span class="box on">✓</span>Answers are cached for their TTL</div>
+      </div>
+      <div class="rate"><div>Again</div><div>Hard</div><div class="on">Good</div><div>Easy</div></div>
+    </div></div><div class="cap">Teach-back, you confirm each point</div></div>
+  </div>
+</section>
+
+<!-- HUM -->
+<section class="dir" data-dir="hm">
+  <div class="dir-head"><h2>2 · Hum</h2>
+  <p>Card stock that presses down. Bright tiles, a winding path, mint for growth. Friendly and game-like, the closest to Duolingo.</p></div>
+  <div class="phones">
+    <div><div class="phone hm"><div class="scr">
+      <div class="bar">under-the-hood <span class="pill">Sat 12 Dec</span></div>
+      <div class="card streak"><span class="big">12</span><div><h3>day streak</h3><small>31 reviews this week</small></div></div>
+      <div class="card"><h3>Due now</h3>
+        <div class="row">DNS <span class="tag" style="background:var(--y)">3 cards</span></div>
+        <div class="row">TCP vs UDP <span class="tag" style="background:var(--y)">2 cards</span></div>
+        <div class="row">Ports <span class="tag" style="background:var(--r)">2 days late</span></div>
+        <div class="row">TLS <span class="tag" style="background:var(--mint)">new</span></div>
+      </div>
+      <div class="btn">Start 10 cards</div>
+    </div></div><div class="cap">Today</div></div>
+
+    <div><div class="phone hm"><div class="scr">
+      <div class="bar">URL track <span class="pill">4 of 7</span></div>
+      <div class="path">
+        <div class="node done">IP</div><div class="node due">DNS</div><div class="node done">Ports</div><div class="node due">TCP / UDP</div><div class="node">TLS</div><div class="node lock">HTTP</div>
+      </div>
+    </div></div><div class="cap">Track map</div></div>
+
+    <div><div class="phone hm"><div class="scr">
+      <div class="bar">Teach it back <span class="pill">DNS</span></div>
+      <h3>Explain DNS like I'm 12.</h3>
+      <div class="ans">It's like the phone book of the internet. You type a name, and your computer asks a resolver, which asks other servers until it finds the IP address. Then it caches it.</div>
+      <div class="card">
+        <div class="kp"><span class="box on">✓</span>Name → IP address</div>
+        <div class="kp"><span class="box on">✓</span>A resolver does the lookup</div>
+        <div class="kp"><span class="box"></span>Root, TLD, authoritative</div>
+        <div class="kp"><span class="box on">✓</span>Cached for the TTL</div>
+      </div>
+      <div class="btn">3 of 4 points, nice</div>
+    </div></div><div class="cap">Teach-back</div></div>
+  </div>
+</section>
+
+<!-- VANTAGE -->
+<section class="dir" data-dir="vt">
+  <div class="dir-head"><h2>3 · Vantage</h2>
+  <p>A dark instrument panel. Hairline frames with corner ticks, one lime signal, the track drawn as a trace. Calm and technical.</p></div>
+  <div class="phones">
+    <div><div class="phone vt"><div class="scr">
+      <div class="bar">under-the-hood <small>Sat 12 Dec</small></div>
+      <div class="frame"><div class="big">12<em>day streak</em></div>
+        <div class="stats"><div><b>10</b>due</div><div><b>31</b>this week</div><div><b>4</b>of 7 stops</div></div></div>
+      <h3>Due now</h3>
+      <div><div class="row">DNS <span class="lv">3 now</span></div><div class="row">TCP vs UDP <span class="lv">2 now</span></div><div class="row">Ports <span>2 days late</span></div><div class="row">TLS <span>4 new</span></div></div>
+      <div class="btn">Start 10 cards</div>
+    </div></div><div class="cap">Today</div></div>
+
+    <div><div class="phone vt"><div class="scr">
+      <div class="bar">URL trace <small>4 of 7</small></div>
+      <svg viewBox="0 0 300 420" role="img" aria-label="Track drawn as a trace of seven stops">
+        <polyline points="40,30 40,90 120,150 120,210 200,270 200,330 260,390" fill="none" stroke="oklch(90% 0.2 125)" stroke-width="2"/>
+        <g fill="oklch(93% 0.01 240)" font-family="Geologica" font-size="13" font-weight="300">
+          <circle cx="40" cy="30" r="5" fill="oklch(90% 0.2 125)"/><text x="54" y="34">IP address</text>
+          <circle cx="40" cy="90" r="5" fill="oklch(90% 0.2 125)"/><text x="54" y="94">DNS · 3 due</text>
+          <circle cx="120" cy="150" r="5" fill="oklch(90% 0.2 125)"/><text x="134" y="154">Ports</text>
+          <circle cx="120" cy="210" r="5" fill="oklch(90% 0.2 125)"/><text x="134" y="214">TCP vs UDP</text>
+          <circle cx="200" cy="270" r="5" fill="none" stroke="oklch(93% 0.01 240)"/><text x="130" y="296">TLS</text>
+          <circle cx="200" cy="330" r="5" fill="none" stroke="oklch(45% 0.015 240)"/><text x="130" y="356" fill="oklch(55% 0.015 240)">HTTP</text>
+          <circle cx="260" cy="390" r="5" fill="none" stroke="oklch(45% 0.015 240)"/><text x="130" y="414" fill="oklch(55% 0.015 240)">Full journey</text>
+        </g>
+      </svg>
+    </div></div><div class="cap">Track map</div></div>
+
+    <div><div class="phone vt"><div class="scr">
+      <div class="bar">Teach it back <small>DNS</small></div>
+      <h3>Explain DNS like I'm 12.</h3>
+      <div class="ans">It's like the <mark>phone book</mark> of the internet. You type a name, and your computer asks a <mark>resolver</mark>, which asks other servers until it finds the <mark>IP address</mark>. Then it <mark>caches</mark> it.</div>
+      <div>
+        <div class="kp"><span class="tog on"></span>Turns a name into an IP</div>
+        <div class="kp"><span class="tog on"></span>Recursive resolver</div>
+        <div class="kp"><span class="tog"></span>Root, TLD, authoritative</div>
+        <div class="kp"><span class="tog on"></span>Cached for the TTL</div>
+      </div>
+      <div class="btn">Rate: Good</div>
+    </div></div><div class="cap">Teach-back</div></div>
+  </div>
+</section>
+</div>
+
+<p class="note">These are static mockups. The real app picks up whichever look you choose, and then the full design pass runs on it.</p>
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.tabs button'), secs=document.querySelectorAll('.dir');
+  function show(k){
+    btns.forEach(function(b){b.setAttribute('aria-pressed', String(b.dataset.show===k));});
+    secs.forEach(function(s){s.hidden = !(k==='all'||s.dataset.dir===k);});
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.show);});});
+})();
+</script>

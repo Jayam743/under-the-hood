@@ -3,13 +3,28 @@ const DB = 'under-the-hood'
 const STORE = 'kv'
 
 let dbPromise: Promise<IDBDatabase | null> | null = null
+let versionChangeHandler: (() => void) | null = null
+
+/** Called when another tab/version needs to upgrade or delete the DB. We close and stop using it. */
+export const onDbVersionChange = (fn: () => void): void => {
+  versionChangeHandler = fn
+}
 
 function open(): Promise<IDBDatabase | null> {
   dbPromise ??= new Promise((resolve) => {
     try {
       const req = indexedDB.open(DB, 1)
       req.onupgradeneeded = () => req.result.createObjectStore(STORE)
-      req.onsuccess = () => resolve(req.result)
+      req.onsuccess = () => {
+        const db = req.result
+        db.onversionchange = () => {
+          db.close()
+          // Further calls fail (and surface the save-failed banner) until the page is reloaded.
+          dbPromise = Promise.resolve(null)
+          versionChangeHandler?.()
+        }
+        resolve(db)
+      }
       req.onerror = () => resolve(null)
       req.onblocked = () => resolve(null)
     } catch {
@@ -25,9 +40,17 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
       new Promise<T | undefined>((resolve) => {
         if (!db) return resolve(undefined)
         try {
-          const req = fn(db.transaction(STORE, mode).objectStore(STORE))
-          req.onsuccess = () => resolve(req.result)
-          req.onerror = () => resolve(undefined)
+          const tx = db.transaction(STORE, mode)
+          const req = fn(tx.objectStore(STORE))
+          if (mode === 'readwrite') {
+            // A write is only durable once the transaction completes (quota errors surface as abort).
+            tx.oncomplete = () => resolve(req.result)
+            tx.onabort = () => resolve(undefined)
+            tx.onerror = () => resolve(undefined)
+          } else {
+            req.onsuccess = () => resolve(req.result)
+            req.onerror = () => resolve(undefined)
+          }
         } catch {
           resolve(undefined)
         }

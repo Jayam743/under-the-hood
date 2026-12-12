@@ -2,6 +2,7 @@ import { navigate, useRoute } from './nav.ts'
 import { Today } from './screens/Today.tsx'
 import { MapScreen } from './screens/Map.tsx'
 import { Session } from './screens/Session.tsx'
+import { StatusBanner } from './components/StatusBanner.tsx'
 import { ConceptDetail } from './screens/ConceptDetail.tsx'
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
   return (
     <>
       <main className="app">
+        <StatusBanner />
         {route.name === 'today' && <Today />}
         {route.name === 'map' && <MapScreen />}
         {route.name === 'session' && <Session />}

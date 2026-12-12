@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Rating } from 'ts-fsrs'
 import type { Concept, KeyPoint, Question } from '../content/types.ts'
-import { gradeAnswer, ratioToGrade, type PointResult } from '../grading/rubric.ts'
+import { MAX_ANSWER_LENGTH, gradeAnswer, ratioToGrade, type PointResult } from '../grading/rubric.ts'
 import type { Graded } from '../srs/schedule.ts'
+import { CheckIcon, CrossIcon } from './icons.tsx'
 
 export type Outcome =
   | { kind: 'rating'; rating: Graded; answer?: string }
@@ -33,24 +34,26 @@ function Mcq({ q, onDone }: { q: Extract<Question, { type: 'mcq' }>; onDone: Pro
   const [picked, setPicked] = useState<number | null>(null)
   const done = picked !== null
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <h2>{q.prompt}</h2>
-      <div className="flex flex-col gap-2" role="group" aria-label="Choices">
+      <div className="flex flex-col gap-3" role="group" aria-label="Choices">
         {q.choices.map((c, i) => (
           <button
             key={c}
-            className={`btn ${done ? (i === q.answerIndex ? 'is-right' : i === picked ? 'is-wrong' : '') : ''}`}
+            className={`btn choice ${done ? (i === q.answerIndex ? 'is-right' : i === picked ? 'is-wrong' : '') : ''}`}
             disabled={done}
             onClick={() => setPicked(i)}
           >
-            {c}
+            <span className="flex-1">{c}</span>
+            {done && i === q.answerIndex && <><CheckIcon /><span className="sr-only">Correct answer</span></>}
+            {done && i === picked && i !== q.answerIndex && <><CrossIcon /><span className="sr-only">Your answer, not correct</span></>}
           </button>
         ))}
       </div>
       {done && (
         <>
-          <p role="status" className="prose">{picked === q.answerIndex ? 'Correct. ' : 'Not quite. '}{q.explanation}</p>
-          <button className="btn btn-primary" onClick={() => onDone({ kind: 'rating', rating: picked === q.answerIndex ? Rating.Good : Rating.Again })}>
+          <p role="status" className="well"><strong>{picked === q.answerIndex ? 'Correct. ' : 'Not quite. '}</strong>{q.explanation}</p>
+          <button className="btn btn-primary btn-block" onClick={() => onDone({ kind: 'rating', rating: picked === q.answerIndex ? Rating.Good : Rating.Again })}>
             Continue
           </button>
         </>
@@ -71,52 +74,113 @@ function shuffled<T>(a: readonly T[], avoid: readonly T[]): T[] {
   return [...a].reverse()
 }
 
+/** Tap-to-order: tap steps in sequence to build the order, tap a placed step to take it back, then check. */
 function Order({ q, onDone }: { q: Extract<Question, { type: 'order' }>; onDone: Props['onDone'] }) {
-  const [items, setItems] = useState(() => shuffled(q.steps, q.steps))
+  const [items] = useState(() => shuffled(q.steps, q.steps))
+  const [placed, setPlaced] = useState<number[]>([])
   const [checked, setChecked] = useState(false)
-  const correct = items.filter((s, i) => s === q.steps[i]).length
-  const move = (i: number, d: -1 | 1) =>
-    setItems((cur) => {
-      const j = i + d
-      if (j < 0 || j >= cur.length) return cur
-      const n = [...cur]
-      ;[n[i], n[j]] = [n[j] as string, n[i] as string]
-      return n
-    })
-  const rating: Graded = correct === items.length ? Rating.Good : correct * 2 >= items.length ? Rating.Hard : Rating.Again
+  const root = useRef<HTMLDivElement>(null)
+  const focusNext = useRef<string | null>(null)
+  const statusId = useId()
+  const total = items.length
+
+  // A tapped tile unmounts, so hand focus to the tile that takes its place (or the check button).
+  useEffect(() => {
+    if (!focusNext.current) return
+    root.current?.querySelector<HTMLElement>(`[data-focus="${focusNext.current}"]`)?.focus()
+    focusNext.current = null
+  })
+
+  const pool = items.map((_, i) => i).filter((i) => !placed.includes(i))
+  const correct = placed.filter((idx, pos) => items[idx] === q.steps[pos]).length
+  const allPlaced = placed.length === total
+  const rating: Graded = correct === total ? Rating.Good : correct * 2 >= total ? Rating.Hard : Rating.Again
+
+  const place = (i: number) => {
+    const rest = pool.filter((x) => x !== i)
+    const after = rest.find((x) => x > i) ?? rest[0]
+    focusNext.current = after === undefined ? 'check' : `pool-${after}`
+    setPlaced([...placed, i])
+  }
+  const remove = (i: number) => {
+    focusNext.current = `pool-${i}`
+    setPlaced(placed.filter((x) => x !== i))
+  }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={root} className="flex flex-col gap-4">
       <h2>{q.prompt}</h2>
-      <ol className="m-0 p-0 list-none flex flex-col gap-2">
-        {items.map((s, i) => (
-          <li key={s} className="flex items-stretch gap-2">
-            <span className="surface-quiet flex-1 prose flex items-center">
-              <span className="mono mr-2">{i + 1}.</span>
-              {s}
-              {checked && <span className="mono ml-auto pl-2">{s === q.steps[i] ? 'Right' : 'Wrong'}</span>}
-            </span>
-            {!checked && (
-              <span className="flex flex-col gap-1">
-                <button className="btn" aria-label={`Move up: ${s}`} disabled={i === 0} onClick={() => move(i, -1)}>Up</button>
-                <button className="btn" aria-label={`Move down: ${s}`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>Down</button>
-              </span>
-            )}
-          </li>
-        ))}
+      {!checked && <p className="muted small">Tap the steps in the order they happen. Tap a placed step to take it back.</p>}
+
+      <ol className="slots" aria-label="Your order">
+        {items.map((_, pos) => {
+          const idx = placed[pos]
+          if (idx === undefined)
+            return (
+              <li key={pos} className="slot">
+                <span className="num" aria-hidden="true">{pos + 1}</span>
+                <span className="sr-only">Step {pos + 1}, empty</span>
+              </li>
+            )
+          const text = items[idx]!
+          const right = items[idx] === q.steps[pos]
+          if (checked)
+            return (
+              <li key={pos}>
+                <div className="tile" data-result={right ? 'right' : 'wrong'}>
+                  <span className="num" aria-hidden="true">{pos + 1}</span>
+                  <span>{text}</span>
+                  <span className="verdict">
+                    {right ? <CheckIcon width={18} height={18} /> : <CrossIcon width={18} height={18} />}
+                    {right ? 'Right' : 'Wrong'}
+                  </span>
+                </div>
+              </li>
+            )
+          return (
+            <li key={pos}>
+              <button className="tile" data-focus={`placed-${idx}`} aria-label={`Step ${pos + 1}: ${text}. Tap to remove.`} onClick={() => remove(idx)}>
+                <span className="num" aria-hidden="true">{pos + 1}</span>
+                <span>{text}</span>
+              </button>
+            </li>
+          )
+        })}
       </ol>
+
+      {!checked && pool.length > 0 && (
+        <ul className="pool" aria-label="Steps left to place">
+          {pool.map((i) => (
+            <li key={i}>
+              <button className="tile" data-focus={`pool-${i}`} aria-label={`Add to order: ${items[i]}`} onClick={() => place(i)}>
+                {items[i]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p id={statusId} role="status" aria-live="polite" className={checked ? 'well' : 'muted small'}>
+        {checked
+          ? `${correct} of ${total} in the right place.`
+          : allPlaced
+            ? 'All steps placed. Check your order.'
+            : `${placed.length} of ${total} placed.`}
+      </p>
+
       {!checked ? (
-        <button className="btn btn-primary" onClick={() => setChecked(true)}>Check order</button>
+        <button className="btn btn-primary btn-block" data-focus="check" disabled={!allPlaced} aria-describedby={statusId} onClick={() => setChecked(true)}>
+          Check order
+        </button>
       ) : (
         <>
-          <p role="status" className="prose">{correct} of {items.length} in the right place.</p>
-          {correct < items.length && (
-            <div className="surface-quiet">
-              <h3 className="mb-1">Correct order</h3>
-              <ol className="prose m-0 pl-5">{q.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+          {correct < total && (
+            <div className="well">
+              <h3 className="mb-2">Correct order</h3>
+              <ol className="m-0 pl-6 flex flex-col gap-1 list-decimal">{q.steps.map((s) => <li key={s}>{s}</li>)}</ol>
             </div>
           )}
-          <button className="btn btn-primary" onClick={() => onDone({ kind: 'rating', rating })}>Continue</button>
+          <button className="btn btn-primary btn-block" onClick={() => onDone({ kind: 'rating', rating })}>Continue</button>
         </>
       )}
     </div>
@@ -126,21 +190,22 @@ function Order({ q, onDone }: { q: Extract<Question, { type: 'order' }>; onDone:
 function Code({ q, onDone }: { q: Extract<Question, { type: 'code' }>; onDone: Props['onDone'] }) {
   const [answer, setAnswer] = useState('')
   const [shown, setShown] = useState(false)
+  const id = useId()
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <h2>{q.prompt}</h2>
       <pre className="code" aria-label={`${q.language} code`}><code>{q.code}</code></pre>
-      <label className="label" htmlFor="code-answer">Your answer</label>
-      <textarea id="code-answer" rows={3} value={answer} disabled={shown} onChange={(e) => setAnswer(e.target.value)} />
+      <label className="field-label" htmlFor={id}>Your answer</label>
+      <textarea id={id} className="field" rows={3} maxLength={MAX_ANSWER_LENGTH} value={answer} disabled={shown} onChange={(e) => setAnswer(e.target.value)} />
       {!shown ? (
-        <button className="btn btn-primary" onClick={() => setShown(true)}>Reveal answer</button>
+        <button className="btn btn-primary btn-block" onClick={() => setShown(true)}>Reveal answer</button>
       ) : (
         <>
-          <div className="surface-quiet prose">
+          <div className="well flex flex-col gap-2">
             <p><strong>{q.answer}</strong></p>
             <p>{q.explanation}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <button className="btn flex-1" onClick={() => onDone({ kind: 'rating', rating: Rating.Again, answer })}>I missed it</button>
             <button className="btn btn-primary flex-1" onClick={() => onDone({ kind: 'rating', rating: Rating.Good, answer })}>I got it</button>
           </div>
@@ -174,9 +239,9 @@ function Chain({ concept, prompts, lead, onDone }: { concept: Concept; prompts: 
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {lead && step === 0 && prompts.length > 1 && <p className="label">{lead}</p>}
-      {prompts.length > 1 && <p className="label mono">Question {step + 1} of {prompts.length}</p>}
+    <div className="flex flex-col gap-4">
+      {lead && step === 0 && prompts.length > 1 && <p className="muted">{lead}</p>}
+      {prompts.length > 1 && <p className="muted small">Question {step + 1} of {prompts.length}</p>}
       <RubricStep key={step} prompt={cur.prompt} keyPoints={kps} last={step + 1 === prompts.length} onDone={finishStep} />
     </div>
   )
@@ -207,6 +272,7 @@ function RubricStep({ prompt, keyPoints, last, onDone }: { prompt: string; keyPo
   const [answer, setAnswer] = useState('')
   const [results, setResults] = useState<PointResult[] | null>(null)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
+  const id = useId()
 
   const submit = () => {
     const r = gradeAnswer(answer, keyPoints)
@@ -218,9 +284,9 @@ function RubricStep({ prompt, keyPoints, last, onDone }: { prompt: string; keyPo
     return (
       <>
         <h2>{prompt}</h2>
-        <label className="label" htmlFor="tb-answer">Your explanation</label>
-        <textarea id="tb-answer" rows={6} value={answer} onChange={(e) => setAnswer(e.target.value)} />
-        <button className="btn btn-primary" onClick={submit}>Check my answer</button>
+        <label className="field-label" htmlFor={id}>Your explanation, in your own words</label>
+        <textarea id={id} className="field" rows={6} maxLength={MAX_ANSWER_LENGTH} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        <button className="btn btn-primary btn-block" onClick={submit}>Check my answer</button>
       </>
     )
 
@@ -230,32 +296,33 @@ function RubricStep({ prompt, keyPoints, last, onDone }: { prompt: string; keyPo
   return (
     <>
       <h2>{prompt}</h2>
-      <div className="grid gap-3">
-        <section className="surface-quiet" aria-labelledby="mine-h">
-          <h3 id="mine-h" className="mb-1">Your answer</h3>
-          <p className="prose whitespace-pre-wrap">{answer.trim() ? highlight(answer, results) : 'No answer written.'}</p>
-        </section>
-        <section className="surface" aria-labelledby="model-h">
-          <h3 id="model-h" className="mb-1">Model answer</h3>
-          <p className="label mb-2">The matcher ticked what it found. You decide: tap a point to toggle it.</p>
-          <ul className="m-0 p-0 list-none flex flex-col gap-2">
-            {keyPoints.map((k) => {
-              const r = results.find((x) => x.id === k.id)
-              return (
-                <li key={k.id}>
-                  <button className="btn w-full" aria-pressed={!!ticked[k.id]} onClick={() => setTicked((t) => ({ ...t, [k.id]: !t[k.id] }))}>
-                    <span className="mono mr-2">{ticked[k.id] ? '[x]' : '[ ]'}</span>
-                    <span className="prose">{k.text}</span>
-                    {r?.span && <span className="block label">Matched: {r.span.text}</span>}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      </div>
-      <p role="status" className="label">{confirmed} of {keyPoints.length} confirmed{last ? `. Rating: ${grade}.` : '.'}</p>
-      <button className="btn btn-primary" onClick={() => onDone(answer, confirmed)}>{last ? 'Save and continue' : 'Next question'}</button>
+      <section className="well" aria-labelledby={`${id}-mine`}>
+        <h3 id={`${id}-mine`} className="mb-1">Your answer</h3>
+        <p className="whitespace-pre-wrap">{answer.trim() ? highlight(answer, results) : 'No answer written.'}</p>
+      </section>
+      <section aria-labelledby={`${id}-model`}>
+        <h3 id={`${id}-model`}>Key points</h3>
+        <p className="muted small mb-2">Ticked where your answer matched. You decide: tick or untick each point.</p>
+        <ul className="m-0 p-0 list-none">
+          {keyPoints.map((k) => {
+            const r = results.find((x) => x.id === k.id)
+            return (
+              <li key={k.id}>
+                <label className="kp">
+                  <input type="checkbox" className="sr-only" checked={!!ticked[k.id]} onChange={() => setTicked((t) => ({ ...t, [k.id]: !t[k.id] }))} />
+                  <span className="box" aria-hidden="true"><CheckIcon strokeWidth={4} /></span>
+                  <span className="flex-1">
+                    {k.text}
+                    {r?.span && <span className="block muted small">Matched: {r.span.text}</span>}
+                  </span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <p role="status" className="muted">{confirmed} of {keyPoints.length} confirmed{last ? `. Rating: ${grade}.` : '.'}</p>
+      <button className="btn btn-primary btn-block" onClick={() => onDone(answer, confirmed)}>{last ? 'Save and continue' : 'Next question'}</button>
     </>
   )
 }

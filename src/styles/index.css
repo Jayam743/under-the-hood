@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Layout comes from Tailwind utilities. Every colour/font comes from tokens via these classes. */
+html, body { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-prose);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+h1, h2, h3, .mono, .label, .fig, button, .btn { font-family: var(--font-display); }
+h1, h2, h3 { margin: 0; font-weight: 800; line-height: 1.15; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.125rem; } h3 { font-size: 1rem; }
+p { margin: 0; }
+.prose { font-family: var(--font-prose); }
+.label { font-size: 0.8125rem; font-weight: 500; color: var(--color-muted); }
+.fig { font-weight: 800; font-size: 2.5rem; line-height: 1; }
+
+.app { max-width: 36rem; margin: 0 auto; min-height: 100dvh; padding: 1rem 1rem 6rem; }
+
+.surface { background: var(--color-paper-3); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); padding: 1rem; }
+.surface-quiet { background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: 0.75rem; }
+.plate { background: var(--color-plate); color: var(--color-plate-ink); border: var(--rule-bar) solid var(--color-ink-rule); border-radius: var(--radius-card); padding: 1rem; }
+.plate .fig { color: var(--color-accent-2); }
+.plate .label { color: var(--color-plate-ink); }
+.amber-text { color: var(--color-accent-2-ink); }
+.rule-top { border-top: var(--rule-hair) solid var(--color-rule); }
+
+.btn {
+  min-height: 44px; min-width: 44px; padding: 0.5rem 1rem;
+  background: var(--color-paper-3); color: var(--color-ink);
+  border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card);
+  font-weight: 500; font-size: 1rem; cursor: pointer; text-align: left;
+  transition: background-color 120ms, color 120ms;
+}
+.btn:hover { background: var(--color-paper-2); }
+.btn[aria-pressed="true"], .btn.is-selected { background: var(--color-ink); color: var(--color-paper); }
+.btn-primary { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); text-align: center; }
+.btn-primary:hover { background: var(--color-accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.is-right { border-color: var(--color-ink); background: var(--color-accent-2); color: var(--color-ink); }
+.btn.is-wrong { border-style: dashed; color: var(--color-muted); }
+
+a { color: var(--color-ink); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+textarea, input[type="text"] {
+  width: 100%; min-height: 44px; box-sizing: border-box; padding: 0.5rem 0.75rem;
+  background: var(--color-paper-3); color: var(--color-ink);
+  border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card);
+  font-family: var(--font-prose); font-size: 1rem;
+}
+pre.code { margin: 0; overflow-x: auto; padding: 0.75rem; background: var(--color-plate); color: var(--color-plate-ink); font-family: var(--font-display); font-size: 0.875rem; border-radius: var(--radius-card); }
+mark { background: var(--color-accent-2); color: var(--color-ink); }
+
+/* Transit line */
+.line { position: relative; margin: 0; padding: 0; list-style: none; }
+.line::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 4px; background: var(--color-ink); }
+.station { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 56px; width: 100%; background: none; border: 0; padding: 0; color: var(--color-ink); text-align: left; cursor: pointer; font-family: var(--font-display); }
+.station .dot { flex: none; width: 22px; height: 22px; margin-left: 11px; box-sizing: border-box; border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); border-radius: 50%; position: relative; z-index: 1; }
+.station[data-state="unlocked"] .dot { background: var(--color-ink); }
+.station[data-state="due"] .dot { background: var(--color-accent); border-color: var(--color-accent); }
+.station[data-state="locked"] { color: var(--color-muted); }
+.station[data-state="locked"] .dot { border-style: dashed; border-color: var(--color-muted); }
+.badge { font-size: 0.75rem; font-weight: 500; padding: 0 0.375rem; border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); }
+.badge-live { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--color-paper); border-top: var(--rule-bar) solid var(--color-ink); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar > div { max-width: 36rem; margin: 0 auto; display: flex; }
+.tab { flex: 1; min-height: 52px; background: none; border: 0; color: var(--color-ink); font-weight: 500; cursor: pointer; font-size: 1rem; }
+.tab[aria-current="page"] { background: var(--color-ink); color: var(--color-paper); }
+
+.progress { height: 6px; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-ink); }
+.progress > div { height: 100%; background: var(--color-accent); transition: width 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

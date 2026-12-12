@@ -1,0 +1,32 @@
+{
+  "id": "ip-address",
+  "title": "IP address",
+  "track": "url",
+  "placeholder": true,
+  "prereqs": [],
+  "summary": "An IP address is the number that identifies a device on a network, so packets know where to go.",
+  "keyPoints": [
+    { "id": "identifies", "text": "identifies a device on a network", "synonyms": ["unique address for a machine", "like a street address"] },
+    { "id": "routing", "text": "routers use it to forward packets", "synonyms": ["packets are routed by address", "tells packets where to go"] }
+  ],
+  "questions": [
+    {
+      "id": "ip-address-mcq-1",
+      "type": "mcq",
+      "prompt": "What is an IP address used for?",
+      "choices": ["Encrypting traffic", "Locating a device so packets can be routed to it", "Storing cookies", "Naming a website"],
+      "answerIndex": 1,
+      "explanation": "Routers read the destination IP address to decide where to forward each packet."
+    },
+    {
+      "id": "ip-address-teachback-1",
+      "type": "teachback",
+      "prompt": "Explain what an IP address is to a 12-year-old.",
+      "keyPointIds": ["identifies", "routing"]
+    }
+  ],
+  "sources": [
+    { "title": "MDN: IP address (glossary)", "url": "https://developer.mozilla.org/en-US/docs/Glossary/IP_Address" }
+  ],
+  "uncertain": ["Placeholder content: replace with the real concept."]
+}

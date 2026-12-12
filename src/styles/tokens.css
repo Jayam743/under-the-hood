@@ -1,0 +1,47 @@
+/* Wayfind tokens. The only place colours and fonts are named. */
+:root {
+  --color-paper: oklch(95.5% 0.006 250);
+  --color-paper-2: oklch(91% 0.009 250);
+  --color-paper-3: oklch(99.5% 0.005 250);
+  --color-ink: oklch(16% 0.014 262);
+  --color-ink-2: oklch(29% 0.014 262);
+  --color-muted: oklch(47% 0.016 260);
+  --color-rule: oklch(80% 0.011 250);
+  --color-ink-rule: oklch(34% 0.014 262);
+  --color-accent: oklch(51% 0.22 264);
+  --color-accent-2: oklch(81% 0.16 82);
+  --color-accent-2-ink: oklch(45% 0.11 70);
+  --color-accent-ink: oklch(99.5% 0.003 250);
+  --color-focus: oklch(51% 0.22 264);
+  --color-plate: var(--color-ink);
+  --color-plate-ink: var(--color-accent-ink);
+
+  --font-display: "Chivo Mono", ui-monospace, monospace;
+  --font-prose: "Chivo", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 0;
+  --rule-bar: 2px;
+  --rule-hair: 1px;
+
+  color-scheme: light dark;
+}
+
+/* Night */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(15% 0.012 262);
+    --color-paper-2: oklch(20% 0.012 262);
+    --color-paper-3: oklch(24% 0.012 262);
+    --color-ink: oklch(96% 0.005 250);
+    --color-ink-2: oklch(86% 0.008 250);
+    --color-muted: oklch(70% 0.014 260);
+    --color-rule: oklch(31% 0.014 262);
+    --color-ink-rule: oklch(75% 0.011 250);
+    --color-accent: oklch(62% 0.2 264);
+    --color-accent-2-ink: oklch(81% 0.16 82);
+    --color-accent-ink: oklch(15% 0.012 262);
+    --color-focus: oklch(62% 0.2 264);
+    --color-plate: oklch(22% 0.014 262);
+    --color-plate-ink: oklch(96% 0.005 250);
+  }
+}

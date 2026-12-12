@@ -1,0 +1,183 @@
+{
+  "id": "ports",
+  "title": "Ports",
+  "track": "url",
+  "prereqs": [
+    "ip-address"
+  ],
+  "summary": "An IP address gets data to the right computer, and a port number gets it to the right program on that computer. Think of the IP address as a building and the port as an apartment number. Web servers usually listen on port 443 for HTTPS and port 80 for plain HTTP.",
+  "keyPoints": [
+    {
+      "id": "kp-port-purpose",
+      "text": "A port number tells the operating system which program or service should receive the data; the IP address gets it to the machine, the port gets it to the right app.",
+      "synonyms": [
+        "port number",
+        "service number",
+        "apartment number",
+        "which app",
+        "endpoint"
+      ]
+    },
+    {
+      "id": "kp-port-range",
+      "text": "Port numbers are 16-bit, so they run from 0 to 65535.",
+      "synonyms": [
+        "16-bit",
+        "0 to 65535",
+        "65535",
+        "port range",
+        "65536 ports"
+      ]
+    },
+    {
+      "id": "kp-port-wellknown",
+      "text": "Common services have standard ports: HTTP 80, HTTPS 443, DNS 53, SSH 22.",
+      "synonyms": [
+        "well-known ports",
+        "port 80",
+        "port 443",
+        "port 53",
+        "default port",
+        "standard port"
+      ]
+    },
+    {
+      "id": "kp-port-iana",
+      "text": "IANA splits ports into System Ports (0-1023), User Ports (1024-49151) and Dynamic/Private Ports (49152-65535).",
+      "synonyms": [
+        "iana",
+        "system ports",
+        "registered ports",
+        "user ports",
+        "dynamic ports",
+        "port ranges"
+      ]
+    },
+    {
+      "id": "kp-port-ephemeral",
+      "text": "Your browser's end of a connection uses a temporary (ephemeral) source port that the operating system picks.",
+      "synonyms": [
+        "ephemeral port",
+        "source port",
+        "temporary port",
+        "client port",
+        "random port"
+      ]
+    },
+    {
+      "id": "kp-port-socket",
+      "text": "A TCP connection is identified by source IP, source port, destination IP and destination port, so many connections can reach the same server port at once.",
+      "synonyms": [
+        "socket",
+        "socket pair",
+        "four-tuple",
+        "5-tuple",
+        "connection identifier"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "ports-q1",
+      "type": "mcq",
+      "prompt": "If a URL starts with https:// and gives no port, which port does the browser connect to?",
+      "choices": [
+        "80",
+        "443",
+        "53",
+        "8080"
+      ],
+      "answerIndex": 1,
+      "explanation": "HTTPS defaults to 443 and HTTP to 80. A port only has to appear in the URL when the server uses a non-standard one."
+    },
+    {
+      "id": "ports-q2",
+      "type": "mcq",
+      "prompt": "You open two tabs to the same HTTPS site. Both connect to port 443 on the same server. How does your computer tell the two responses apart?",
+      "choices": [
+        "Each tab uses a different ephemeral source port",
+        "The server uses a different port for each tab",
+        "Each tab gets its own IP address",
+        "It can't, so tabs must take turns"
+      ],
+      "answerIndex": 0,
+      "explanation": "Each connection is identified by source IP, source port, destination IP and destination port. The OS gives each connection its own ephemeral source port, so the four values differ."
+    },
+    {
+      "id": "ports-q3",
+      "type": "teachback",
+      "prompt": "Explain what a port is like I'm 12. Why isn't an IP address enough?",
+      "keyPointIds": [
+        "kp-port-purpose",
+        "kp-port-wellknown"
+      ]
+    },
+    {
+      "id": "ports-q4",
+      "type": "code",
+      "prompt": "This is a list of your machine's open TCP connections. Which side is the browser, what kind of service is it talking to, and why are there two rows?",
+      "language": "text",
+      "code": "$ ss -tn\nState  Recv-Q Send-Q  Local Address:Port   Peer Address:Port\nESTAB  0      0       192.168.1.20:52814   192.0.2.10:443\nESTAB  0      0       192.168.1.20:52816   192.0.2.10:443",
+      "answer": "The local side (192.168.1.20) is the browser, using ephemeral ports 52814 and 52816. It is talking to an HTTPS server on port 443. They are two separate connections, told apart by their source ports.",
+      "explanation": "Servers listen on a well-known port. Clients use temporary high-numbered ports, and the four values (two IPs, two ports) identify each connection."
+    },
+    {
+      "id": "ports-q5",
+      "type": "followup",
+      "prompt": "Let's dig into ports.",
+      "chain": [
+        {
+          "prompt": "What is a port, and what number range can it have?",
+          "keyPointIds": [
+            "kp-port-purpose",
+            "kp-port-range"
+          ]
+        },
+        {
+          "prompt": "So if the server always uses 443, what port does your side of the connection use?",
+          "keyPointIds": [
+            "kp-port-ephemeral"
+          ]
+        },
+        {
+          "prompt": "Then how can thousands of clients all talk to port 443 on one server at the same time?",
+          "keyPointIds": [
+            "kp-port-socket"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ports-q6",
+      "type": "mcq",
+      "prompt": "According to IANA, which range is Dynamic/Private and never assigned to a service?",
+      "choices": [
+        "0-1023",
+        "1024-49151",
+        "49152-65535",
+        "65536-131071"
+      ],
+      "answerIndex": 2,
+      "explanation": "IANA: System Ports 0-1023, User Ports 1024-49151, Dynamic/Private 49152-65535. Port numbers stop at 65535 because they are 16-bit."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Cloudflare Learning Center: What is a computer port?",
+      "url": "https://www.cloudflare.com/learning/network-layer/what-is-a-computer-port/"
+    },
+    {
+      "title": "IANA Service Name and Transport Protocol Port Number Registry",
+      "url": "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml"
+    },
+    {
+      "title": "RFC 9293: Transmission Control Protocol (TCP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    }
+  ],
+  "uncertain": [
+    "The ephemeral port range depends on the OS. Linux often defaults to 32768-60999, which differs from IANA's suggested 49152-65535.",
+    "Standard ports are conventions. A server can run HTTPS on any port (for example 8443) if the URL includes it.",
+    "HTTP/3 also uses port 443, but over UDP, so \"443\" alone does not tell you TCP or UDP."
+  ]
+}

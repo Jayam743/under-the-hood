@@ -1,0 +1,224 @@
+{
+  "id": "url-full-flow",
+  "title": "The full journey: typing a URL",
+  "track": "url",
+  "prereqs": [
+    "dns",
+    "tls",
+    "http"
+  ],
+  "summary": "When you type a web address and press Enter, your browser first works out what you typed and looks up the site's IP address with DNS. Next it connects to that address and sets up a secure, encrypted line with TLS. Then it asks for the page over HTTP and draws it on your screen, fetching extra pieces like pictures and styles as it goes.",
+  "keyPoints": [
+    {
+      "id": "kp-flow-parse",
+      "text": "The browser decides whether you typed a URL or a search, parses the scheme, host, port and path, and switches to https first if the site is on its HSTS list.",
+      "synonyms": [
+        "parse url",
+        "url or search",
+        "hsts",
+        "https upgrade",
+        "address bar",
+        "scheme"
+      ]
+    },
+    {
+      "id": "kp-flow-dns",
+      "text": "DNS turns the hostname into an IP address, using cached answers when it can.",
+      "synonyms": [
+        "dns lookup",
+        "resolve hostname",
+        "ip lookup",
+        "name resolution",
+        "dns cache"
+      ]
+    },
+    {
+      "id": "kp-flow-connect",
+      "text": "The browser opens a TCP connection to that IP on port 443 (or 80 for plain http), then runs a TLS handshake for HTTPS.",
+      "synonyms": [
+        "tcp handshake",
+        "tls handshake",
+        "connect",
+        "secure connection",
+        "socket"
+      ]
+    },
+    {
+      "id": "kp-flow-request",
+      "text": "The browser sends an HTTP GET request, and the server replies with a status code, headers and usually HTML.",
+      "synonyms": [
+        "http request",
+        "get",
+        "response",
+        "html",
+        "status code"
+      ]
+    },
+    {
+      "id": "kp-flow-render",
+      "text": "The browser parses the HTML into the DOM, fetches CSS, JavaScript and images (often with more lookups and connections), then lays out and paints the page.",
+      "synonyms": [
+        "rendering",
+        "dom",
+        "parse html",
+        "layout",
+        "paint",
+        "subresources"
+      ]
+    },
+    {
+      "id": "kp-flow-latency",
+      "text": "After DNS, a new HTTPS connection costs about two round trips (TCP plus TLS 1.3) or three (TCP plus TLS 1.2) before the first request can go out.",
+      "synonyms": [
+        "round trips",
+        "latency",
+        "rtt",
+        "time to first byte",
+        "ttfb",
+        "connection setup cost"
+      ]
+    },
+    {
+      "id": "kp-flow-h3",
+      "text": "With HTTP/3, a single QUIC handshake over UDP, with TLS 1.3 built in, replaces the separate TCP and TLS steps. Browsers often learn a site supports it from an Alt-Svc header and fall back to TCP if UDP is blocked.",
+      "synonyms": [
+        "http/3",
+        "quic",
+        "alt-svc",
+        "udp",
+        "fallback"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "url-full-flow-q1",
+      "type": "order",
+      "prompt": "Put the full journey in order: you type example.com and press Enter.",
+      "steps": [
+        "The browser decides the input is a URL, parses it and upgrades to https if the site is on the HSTS list",
+        "DNS resolves example.com to an IP address (from cache or via the recursive resolver)",
+        "The browser opens a TCP connection (three-way handshake) to that IP on port 443",
+        "The TLS handshake checks the server's certificate and sets up encryption keys",
+        "The browser sends an HTTP GET request and the server responds with HTML",
+        "The browser parses the HTML and fetches CSS, JavaScript and images",
+        "The browser lays out and paints the page on screen"
+      ]
+    },
+    {
+      "id": "url-full-flow-q2",
+      "type": "followup",
+      "prompt": "Classic interview question: what happens when you type a URL into the browser and hit Enter?",
+      "chain": [
+        {
+          "prompt": "Walk me through it from pressing Enter to seeing the page.",
+          "keyPointIds": [
+            "kp-flow-parse",
+            "kp-flow-dns",
+            "kp-flow-connect",
+            "kp-flow-request",
+            "kp-flow-render"
+          ]
+        },
+        {
+          "prompt": "The page feels slow before anything appears. Where does that time go before the first byte arrives?",
+          "keyPointIds": [
+            "kp-flow-latency",
+            "kp-flow-dns"
+          ]
+        },
+        {
+          "prompt": "Now say the site supports HTTP/3. What changes in that sequence?",
+          "keyPointIds": [
+            "kp-flow-h3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "url-full-flow-q3",
+      "type": "teachback",
+      "prompt": "Explain like I'm 12: what happens between typing a web address and seeing the page?",
+      "keyPointIds": [
+        "kp-flow-dns",
+        "kp-flow-connect",
+        "kp-flow-request",
+        "kp-flow-render"
+      ]
+    },
+    {
+      "id": "url-full-flow-q4",
+      "type": "mcq",
+      "prompt": "Why must the DNS lookup happen before the TCP handshake?",
+      "choices": [
+        "TCP needs the server's IP address to send the SYN to",
+        "DNS encrypts the connection for TCP",
+        "TCP tells DNS which port to use",
+        "It doesn't; they always run at the same time"
+      ],
+      "answerIndex": 0,
+      "explanation": "TCP segments travel in IP packets addressed to an IP, so the name must be resolved to an address first. (A browser may pre-resolve or reuse a connection, but a fresh connection still needs the address.)"
+    },
+    {
+      "id": "url-full-flow-q5",
+      "type": "mcq",
+      "prompt": "After DNS, how many round trips does a brand-new connection using TCP and TLS 1.3 take before the browser can send its HTTP request?",
+      "choices": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answerIndex": 1,
+      "explanation": "One for the TCP handshake and one for the TLS 1.3 handshake. With TLS 1.2 it is three."
+    },
+    {
+      "id": "url-full-flow-q6",
+      "type": "code",
+      "prompt": "These curl timings are cumulative seconds from the start of the request. Roughly how long did the TCP handshake take, and how long did TLS take?",
+      "language": "text",
+      "code": "$ curl -so /dev/null -w \"dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer}\\n\" https://example.com/\ndns=0.012 tcp=0.032 tls=0.054 ttfb=0.098",
+      "answer": "TCP took about 0.020 s (0.032 - 0.012) and TLS about 0.022 s (0.054 - 0.032).",
+      "explanation": "Each curl timer counts from the start, so you subtract the previous one. TLS taking about as long as TCP fits a 1-RTT (TLS 1.3) handshake; TLS 1.2 would take about twice as long. The remaining 0.044 s until the first byte is the request round trip plus server think time."
+    },
+    {
+      "id": "url-full-flow-q7",
+      "type": "mcq",
+      "prompt": "Which of these lets the browser skip the network entirely for the DNS step?",
+      "choices": [
+        "A cached answer in the browser or operating system",
+        "A faster Wi-Fi connection",
+        "Using HTTP/2",
+        "A valid TLS certificate"
+      ],
+      "answerIndex": 0,
+      "explanation": "If the browser or OS already has a fresh (within TTL) answer cached, no DNS query is sent at all."
+    }
+  ],
+  "sources": [
+    {
+      "title": "what-happens-when (CC0), alex/what-happens-when on GitHub",
+      "url": "https://github.com/alex/what-happens-when"
+    },
+    {
+      "title": "MDN: Populating the page: how browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work"
+    },
+    {
+      "title": "MDN: Strict-Transport-Security header",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security"
+    },
+    {
+      "title": "RFC 9114: HTTP/3",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114.html"
+    }
+  ],
+  "uncertain": [
+    "Real browsers overlap and skip steps: they reuse open connections, pre-resolve DNS, preconnect, and may serve the page from cache or a service worker. The order question shows a cold first visit.",
+    "Happy Eyeballs (RFC 8305): when a name has both IPv6 and IPv4 addresses, clients race connection attempts (a 250 ms stagger is recommended) instead of trying one at a time. Implementations vary.",
+    "Without HSTS, typing a bare example.com may start on http:// and get redirected to https://, which costs an extra request. Some browsers now try HTTPS first by default; this depends on the browser and version.",
+    "HTTP/3 discovery also happens through DNS HTTPS/SVCB records (RFC 9460), not only Alt-Svc. Which method a browser uses depends on the browser.",
+    "The curl timings are made-up example numbers, chosen to be plausible.",
+    "Rendering is heavily simplified. The alex/what-happens-when repo covers parsing, layout, painting and GPU compositing in more depth."
+  ]
+}

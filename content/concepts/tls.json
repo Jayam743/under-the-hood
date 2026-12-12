@@ -1,0 +1,199 @@
+{
+  "id": "tls",
+  "title": "TLS and HTTPS",
+  "track": "url",
+  "prereqs": [
+    "tcp-udp"
+  ],
+  "summary": "TLS is the lock that keeps web traffic private. Before any page data is sent, your browser and the server run a short handshake: the server proves who it is with a certificate, and the two agree on a secret key. After that everything is scrambled so eavesdroppers can't read or change it. HTTPS is just HTTP sent through TLS.",
+  "keyPoints": [
+    {
+      "id": "kp-tls-goals",
+      "text": "TLS provides confidentiality (encryption), integrity (tampering is detected) and authentication of the server.",
+      "synonyms": [
+        "encryption",
+        "integrity",
+        "authentication",
+        "privacy",
+        "tamper-proof",
+        "https security"
+      ]
+    },
+    {
+      "id": "kp-tls-https",
+      "text": "HTTPS is HTTP sent inside a TLS connection, by default on port 443.",
+      "synonyms": [
+        "https",
+        "http over tls",
+        "secure http",
+        "port 443",
+        "padlock"
+      ]
+    },
+    {
+      "id": "kp-tls-cert",
+      "text": "The server proves its identity with a certificate signed by a certificate authority the browser trusts, and the certificate must match the hostname.",
+      "synonyms": [
+        "certificate",
+        "certificate authority",
+        "ca",
+        "chain of trust",
+        "x.509",
+        "hostname check"
+      ]
+    },
+    {
+      "id": "kp-tls-keyex",
+      "text": "Client and server use a key exchange (such as ephemeral Diffie-Hellman) to agree on shared symmetric keys without ever sending the keys themselves.",
+      "synonyms": [
+        "key exchange",
+        "diffie-hellman",
+        "session key",
+        "symmetric key",
+        "ecdhe",
+        "key share"
+      ]
+    },
+    {
+      "id": "kp-tls-rtt",
+      "text": "A full TLS 1.3 handshake adds one round trip on top of TCP; a full TLS 1.2 handshake adds two.",
+      "synonyms": [
+        "1-rtt",
+        "2-rtt",
+        "round trips",
+        "handshake latency",
+        "tls 1.3 faster"
+      ]
+    },
+    {
+      "id": "kp-tls-0rtt",
+      "text": "When resuming a session, TLS 1.3 can send early (0-RTT) data, but attackers can replay that data, so it should only carry requests that are safe to repeat.",
+      "synonyms": [
+        "0-rtt",
+        "early data",
+        "session resumption",
+        "replay attack",
+        "psk",
+        "idempotent"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "tls-q1",
+      "type": "order",
+      "prompt": "Order a full TLS 1.3 handshake for https://example.com.",
+      "steps": [
+        "The TCP connection to port 443 is established",
+        "The client sends a ClientHello with its supported cipher suites and a key share",
+        "The server replies with a ServerHello and its key share, then its certificate and a Finished message, already encrypted",
+        "The client checks the certificate and the server's Finished message, then sends its own Finished",
+        "The browser sends the encrypted HTTP request"
+      ]
+    },
+    {
+      "id": "tls-q2",
+      "type": "mcq",
+      "prompt": "How many round trips does a full TLS 1.3 handshake add before the browser can send its HTTP request (not counting TCP)?",
+      "choices": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "answerIndex": 1,
+      "explanation": "TLS 1.3 needs one round trip; TLS 1.2 needed two. Zero (0-RTT) only applies to resumed sessions and carries replay risk."
+    },
+    {
+      "id": "tls-q3",
+      "type": "mcq",
+      "prompt": "What does a valid certificate for example.com prove to the browser?",
+      "choices": [
+        "That the site has no malware",
+        "That a trusted certificate authority vouched that this key belongs to example.com",
+        "That the connection uses TLS 1.3",
+        "That the server is located in your country"
+      ],
+      "answerIndex": 1,
+      "explanation": "A certificate binds a public key to a name and is signed by a CA the browser trusts. It says nothing about whether the site is safe or honest."
+    },
+    {
+      "id": "tls-q4",
+      "type": "teachback",
+      "prompt": "Explain what happens when your browser shows the padlock, like I'm 12. What is TLS actually protecting?",
+      "keyPointIds": [
+        "kp-tls-goals",
+        "kp-tls-cert",
+        "kp-tls-keyex"
+      ]
+    },
+    {
+      "id": "tls-q5",
+      "type": "followup",
+      "prompt": "Let's go deeper on the TLS handshake.",
+      "chain": [
+        {
+          "prompt": "How do two computers that have never met agree on a secret key over a network anyone can listen to?",
+          "keyPointIds": [
+            "kp-tls-keyex"
+          ]
+        },
+        {
+          "prompt": "Fine, but how does the browser know it isn't doing that with an impostor?",
+          "keyPointIds": [
+            "kp-tls-cert"
+          ]
+        },
+        {
+          "prompt": "TLS 1.3 has a zero-round-trip mode. Why not use it for everything?",
+          "keyPointIds": [
+            "kp-tls-0rtt",
+            "kp-tls-rtt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tls-q6",
+      "type": "code",
+      "prompt": "Here is trimmed curl -v output. Which happened first, the TCP connection or TLS? Which TLS version was used, and which HTTP version did the two sides agree on?",
+      "language": "text",
+      "code": "$ curl -v https://example.com/\n*   Trying 192.0.2.10:443...\n* Connected to example.com (192.0.2.10) port 443\n* ALPN: curl offers h2,http/1.1\n* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384\n* ALPN: server accepted h2\n* Server certificate:\n*  subject: CN=example.com\n> GET / HTTP/2\n> Host: example.com\n>\n< HTTP/2 200",
+      "answer": "TCP first (\"Connected ... port 443\"), then the TLS handshake. It used TLS 1.3, and ALPN settled on HTTP/2 (h2).",
+      "explanation": "TLS runs on top of an established TCP connection. During the handshake the client offers application protocols (ALPN) and the server picks one, which is why the request goes out as HTTP/2."
+    },
+    {
+      "id": "tls-q7",
+      "type": "mcq",
+      "prompt": "Over HTTPS, which of these can an eavesdropper on the network still learn?",
+      "choices": [
+        "The URL path you requested",
+        "Your cookies",
+        "The page content",
+        "Roughly how much data was sent"
+      ],
+      "answerIndex": 3,
+      "explanation": "RFC 8446 notes that TLS does not hide the length of the data it carries, though records can be padded. Paths, cookies and content are encrypted."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.html"
+    },
+    {
+      "title": "Cloudflare Learning Center: What happens in a TLS handshake?",
+      "url": "https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/"
+    },
+    {
+      "title": "MDN: Populating the page: how browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work"
+    }
+  ],
+  "uncertain": [
+    "Round trips depend on the version: TLS 1.3 needs 1 RTT, TLS 1.2 needs 2, and a TLS 1.3 HelloRetryRequest (the client guessed the wrong key group) adds one more. Resumption can be 1-RTT or 0-RTT.",
+    "An eavesdropper can usually see the server name in plain text through SNI unless Encrypted Client Hello (ECH) is used, plus the server IP and DNS queries unless DNS is encrypted. The mcq leaves these out on purpose.",
+    "The ALPN and SNI details in the curl example were not checked against an RFC in this pass. curl -v output also changes between versions, so the snippet is illustrative.",
+    "The TLS 1.3 handshake steps are simplified. EncryptedExtensions and CertificateVerify messages are left out."
+  ]
+}

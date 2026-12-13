@@ -24,9 +24,23 @@ test('flying east does not create a false gap when the offset changed', () => {
   assert.equal(streakAndToday(logs, at('2026-12-11T14:00:00Z'), 720).streak, 2)
 })
 
-test('a time-zone bridge is still limited to 36 real hours', () => {
-  const logs = [olog('2026-12-10T09:00:00Z', '2026-12-10', -600), olog('2026-12-12T01:00:00Z', '2026-12-12', 720)]
-  assert.equal(streakAndToday(logs, at('2026-12-12T02:00:00Z'), 720).streak, 1)
+test('a true eastward flight under 24h of real time is a link', () => {
+  // 23:00 New York (UTC-5) on Dec 10 = 04:00Z Dec 11; 12:00 Tokyo (UTC+9) on Dec 12 = 03:00Z Dec 12 (23h elapsed).
+  const logs = [olog('2026-12-11T04:00:00Z', '2026-12-10', -300), olog('2026-12-12T03:00:00Z', '2026-12-12', 540)]
+  assert.equal(streakAndToday(logs, at('2026-12-12T04:00:00Z'), 540).streak, 2)
+})
+
+test('a daylight-saving change does not bridge a skipped day', () => {
+  // Sat 23:00 EDT (UTC-4) then Mon 00:30 EST (UTC-5): Sunday had no review.
+  const logs = [olog('2026-03-01T03:00:00Z', '2026-2-28', -240), olog('2026-03-02T05:30:00Z', '2026-3-2', -300)]
+  assert.equal(streakAndToday(logs, at('2026-03-02T06:00:00Z'), -300).streak, 1)
+})
+
+test('the tail-vs-now check uses the same offset rule', () => {
+  const logs = [olog('2026-03-01T03:00:00Z', '2026-2-28', -240)]
+  // Mon 00:30 EST, Sunday skipped: streak is gone. Sun 00:30 EST is only one day on: alive.
+  assert.equal(streakAndToday(logs, at('2026-03-02T05:30:00Z'), -300).streak, 0)
+  assert.equal(streakAndToday(logs, at('2026-03-01T05:30:00Z'), -300).streak, 1)
 })
 
 test('a skipped day in the same time zone never bridges', () => {

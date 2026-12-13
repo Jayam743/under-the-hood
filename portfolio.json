@@ -2,8 +2,15 @@
   "id": "under-the-hood",
   "name": "under-the-hood",
   "blurb": "A free, open-source drill app for CS fundamentals: spaced repetition, a prerequisite concept graph, and teach-it-back answers checked against cited key points.",
-  "stack": ["React", "TypeScript", "Vite", "Tailwind", "PWA", "FSRS"],
-  "href": null,
-  "hrefLabel": "View repo",
+  "stack": [
+    "React",
+    "TypeScript",
+    "Vite",
+    "Tailwind",
+    "PWA",
+    "FSRS"
+  ],
+  "href": "https://under-the-hood-mu.vercel.app",
+  "hrefLabel": "Try it",
   "image": null
 }

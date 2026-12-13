@@ -116,13 +116,13 @@ function since(p: Progress, epoch: number): Progress {
 /**
  * Fold what is stored into this tab's state. Same epoch: union merge. Stored epoch newer (a Replace happened
  * elsewhere): adopt the stored data and keep only local reviews made after the replace. Local epoch newer:
- * the store is lagging, keep local.
+ * the store is lagging, keep local plus anything a stale tab stored after our replace.
  */
 export function reconcile(local: Progress, stored: Progress): Progress {
   const le = local.epoch ?? 0
   const se = stored.epoch ?? 0
   if (se > le) return { ...mergeProgress(stored, since(local, se)), epoch: se }
-  if (le > se) return local
+  if (le > se) return { ...mergeProgress(local, since(stored, le)), epoch: le }
   return mergeProgress(local, stored)
 }
 

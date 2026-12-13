@@ -61,3 +61,37 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
 export const idbGet = <T>(key: string): Promise<T | undefined> => run<T>('readonly', (s) => s.get(key))
 export const idbSet = async (key: string, value: unknown): Promise<boolean> =>
   (await run('readwrite', (s) => s.put(value, key))) !== undefined
+
+/**
+ * Read, transform and write one key inside a single readwrite transaction, so concurrent tabs are serialized by IDB.
+ * `fn` must be synchronous (an await would let the transaction auto-commit). Resolves on transaction complete.
+ */
+export function idbUpdate<T>(key: string, fn: (stored: unknown) => T): Promise<{ ok: boolean; value?: T }> {
+  return open().then(
+    (db) =>
+      new Promise<{ ok: boolean; value?: T }>((resolve) => {
+        if (!db) return resolve({ ok: false })
+        try {
+          const tx = db.transaction(STORE, 'readwrite')
+          const store = tx.objectStore(STORE)
+          let next: T | undefined
+          let wrote = false
+          const get = store.get(key)
+          get.onsuccess = () => {
+            try {
+              next = fn(get.result)
+              store.put(next, key)
+              wrote = true
+            } catch {
+              tx.abort()
+            }
+          }
+          tx.oncomplete = () => resolve(wrote ? { ok: true, value: next } : { ok: false })
+          tx.onabort = () => resolve({ ok: false })
+          tx.onerror = () => resolve({ ok: false })
+        } catch {
+          resolve({ ok: false })
+        }
+      }),
+  )
+}

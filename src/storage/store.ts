@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { Rating } from 'ts-fsrs'
-import { idbGet, idbSet, onDbVersionChange } from './idb.ts'
+import { idbGet, idbSet, idbUpdate, onDbVersionChange } from './idb.ts'
 import { dayKey, streakAndToday, utcOffsetMinutes } from './streak.ts'
 import { newStoredCard, review, type Graded, type StoredCard } from '../srs/schedule.ts'
 import { SCHEMA_VERSION, empty, mergeProgress, parseProgress, reconcile, type Progress, type ReviewEntry } from './merge.ts'
@@ -84,16 +84,19 @@ export async function initStore(): Promise<void> {
 let saveChain: Promise<void> = Promise.resolve()
 function persist(replace = false) {
   saveChain = saveChain.then(async () => {
-    if (!replace) {
-      const stored = await readStored()
-      if (stored) {
-        state = reconcile(state, stored)
-        emit()
-      }
+    // Read + reconcile + write happen in one IDB transaction, so two tabs can never both reconcile against the same snapshot.
+    // For a replace, our newer epoch makes reconcile keep local and only fold in stored reviews made after it.
+    const res = await idbUpdate(KEY, (raw) => {
+      const stored = parseProgress(raw)
+      return stored ? reconcile(state, stored) : state
+    })
+    if (res.ok && res.value) {
+      // Reviews recorded while the transaction was pending are in `state` already; union keeps them.
+      state = reconcile(state, res.value)
+      emit()
     }
-    const ok = await idbSet(KEY, state)
-    setStatus(ok ? { saveFailed: false, dismissed: false } : { saveFailed: true, dismissed: false })
-    if (ok) notifyOthers(replace ? 'replaced' : 'saved')
+    setStatus(res.ok ? { saveFailed: false, dismissed: false } : { saveFailed: true, dismissed: false })
+    if (res.ok) notifyOthers(replace ? 'replaced' : 'saved')
   })
 }
 

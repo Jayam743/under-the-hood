@@ -75,11 +75,25 @@ test('a review recorded during a replaced reload survives', () => {
 })
 
 test('the replacing tab keeps its state when the store lags', () => {
-  const replaced = prog(['x'], '2026-01-02T00:00:00Z', 100)
+  const replaced = prog(['x'], '2026-01-02T00:00:00Z', Date.parse('2026-01-03T00:00:00Z'))
   assert.deepEqual(reconcile(replaced, prog(['a'], '2026-01-01T00:00:00Z')), replaced)
 })
 
 test('equal epochs union-merge', () => {
   const out = reconcile(prog(['a'], '2026-01-01T00:00:00Z'), prog(['b'], '2026-01-01T00:00:00Z'))
   assert.deepEqual(Object.keys(out.cards).sort(), ['a', 'b'])
+})
+
+test('the replacing tab keeps stored reviews made after its epoch', () => {
+  const epoch = Date.parse('2026-01-03T00:00:00Z')
+  const replaced = prog(['x'], '2026-01-02T00:00:00Z', epoch)
+  // A stale tab saved a review after the replace epoch, plus old pre-replace data.
+  const stored = mergeProgress(prog(['old'], '2026-01-01T00:00:00Z'), prog(['late'], '2026-01-04T00:00:00Z'))
+  const out = reconcile(replaced, stored)
+  assert.ok(out.cards.x)
+  assert.ok(out.cards.late)
+  assert.equal(out.cards.old, undefined)
+  assert.equal(out.logs.some((l) => l.q === 'late'), true)
+  assert.equal(out.logs.some((l) => l.q === 'old'), false)
+  assert.equal(out.epoch, epoch)
 })

@@ -2,7 +2,9 @@
 
 **Ten minutes a day to understand how systems actually work, and to explain them out loud.**
 
-> 🚧 Early days. The first track (*What happens when you type a URL?*) is being built now.
+**Try it:** https://under-the-hood-mu.vercel.app (installs to your home screen, works offline)
+
+> 🚧 Early days. The first track (*What happens when you type a URL?*) is live; more are coming.
 
 ## Why
 

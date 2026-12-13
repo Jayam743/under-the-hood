@@ -1,0 +1,51 @@
+/* Hum tokens: card stock that presses down. The only place colours and fonts are named. */
+:root {
+  --paper: oklch(96% 0.025 95);
+  --paper-2: oklch(92% 0.04 95);
+  --card: oklch(99% 0.01 95);
+  --ink: oklch(22% 0.03 265);
+  --muted: oklch(48% 0.03 265);
+  --yellow: oklch(86% 0.16 95);
+  --yellow-edge: oklch(70% 0.14 85);
+  --red: oklch(70% 0.17 25);
+  --red-edge: oklch(52% 0.17 25);
+  --blue: oklch(50% 0.17 255);
+  --mint: oklch(87% 0.09 160);
+  --mint-edge: oklch(45% 0.1 160);
+  --edge: oklch(80% 0.04 90);
+  /* Boundary of form controls (3:1 against the surfaces they sit on). */
+  --line: oklch(58% 0.04 90);
+  /* Text on the bright tiles (yellow, red, mint) stays dark in both themes. */
+  --on-bright: oklch(22% 0.03 265);
+  --focus: var(--blue);
+
+  --font-display: "Fredoka", ui-rounded, "Nunito", system-ui, sans-serif;
+  --font-body: "Fredoka", ui-rounded, "Nunito", system-ui, sans-serif;
+  --font-code: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --radius-card: 18px;
+  --radius-tile: 14px;
+  --press: 4px;
+
+  color-scheme: light dark;
+}
+
+/* Warm dark paper: same character, lamp-lit instead of sunlit. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: oklch(20% 0.02 70);
+    --paper-2: oklch(25% 0.024 70);
+    --card: oklch(29% 0.026 70);
+    --ink: oklch(95% 0.02 95);
+    --muted: oklch(77% 0.03 85);
+    --yellow: oklch(85% 0.16 95);
+    --yellow-edge: oklch(66% 0.14 85);
+    --red: oklch(72% 0.16 25);
+    --red-edge: oklch(52% 0.16 25);
+    --blue: oklch(78% 0.12 255);
+    --mint: oklch(84% 0.09 160);
+    --mint-edge: oklch(55% 0.1 160);
+    --edge: oklch(14% 0.02 70);
+    --line: oklch(62% 0.03 80);
+  }
+}

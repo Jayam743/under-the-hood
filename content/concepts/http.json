@@ -1,0 +1,197 @@
+{
+  "id": "http",
+  "title": "HTTP requests and responses",
+  "track": "url",
+  "prereqs": [
+    "tcp-udp"
+  ],
+  "summary": "HTTP is the language browsers and web servers use to talk. The browser sends a request like \"GET me the page at /\", and the server sends back a response with a status code (200 means OK, 404 means not found) and the page itself. Each request stands on its own, so sites use cookies to remember who you are.",
+  "keyPoints": [
+    {
+      "id": "kp-http-reqresp",
+      "text": "HTTP is a client-server protocol: the client (usually the browser) sends a request and the server sends back a response.",
+      "synonyms": [
+        "request response",
+        "client server",
+        "user agent",
+        "get request",
+        "response"
+      ]
+    },
+    {
+      "id": "kp-http-request",
+      "text": "A request has a method (GET, POST and so on), a target path, the HTTP version, headers and an optional body.",
+      "synonyms": [
+        "method",
+        "get",
+        "post",
+        "headers",
+        "request line",
+        "path"
+      ]
+    },
+    {
+      "id": "kp-http-host",
+      "text": "HTTP/1.1 requires a Host header so one server can host many sites; a request without it should get 400 Bad Request.",
+      "synonyms": [
+        "host header",
+        "virtual hosting",
+        "host",
+        "400 bad request",
+        "name-based hosting"
+      ]
+    },
+    {
+      "id": "kp-http-status",
+      "text": "Every response carries a status code: 2xx success, 3xx redirect, 4xx client error, 5xx server error.",
+      "synonyms": [
+        "status code",
+        "200 ok",
+        "404 not found",
+        "301 redirect",
+        "500 error",
+        "response code"
+      ]
+    },
+    {
+      "id": "kp-http-stateless",
+      "text": "HTTP is stateless: each request stands alone, and cookies let servers build sessions on top.",
+      "synonyms": [
+        "stateless",
+        "cookies",
+        "session",
+        "no memory",
+        "state"
+      ]
+    },
+    {
+      "id": "kp-http-versions",
+      "text": "HTTP/1.1 messages are plain text; HTTP/2 uses binary frames and multiplexes many requests on one TCP connection; HTTP/3 carries HTTP over QUIC on UDP.",
+      "synonyms": [
+        "http/2",
+        "http/3",
+        "multiplexing",
+        "binary framing",
+        "quic",
+        "persistent connection"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "http-q1",
+      "type": "code",
+      "prompt": "Read this HTTP/1.1 exchange. What method and path were requested, did it succeed, and which request header is mandatory in HTTP/1.1?",
+      "language": "http",
+      "code": "GET /docs/index.html HTTP/1.1\nHost: www.example.com\nAccept-Language: en\n\nHTTP/1.1 200 OK\nContent-Type: text/html\nContent-Length: 5120\n\n<!doctype html>...",
+      "answer": "GET /docs/index.html. It succeeded (200 OK). Host is the mandatory header.",
+      "explanation": "The request line is method, target and version. The status line is version, code and reason. RFC 9112 says clients MUST send Host in every HTTP/1.1 request, and servers must reject requests without it with 400."
+    },
+    {
+      "id": "http-q2",
+      "type": "code",
+      "prompt": "Parse this URL. Name the scheme, host, port, path, query and fragment. Which part is never sent to the server?",
+      "language": "text",
+      "code": "https://shop.example.com:8443/cart/items?id=42&sort=asc#reviews",
+      "answer": "Scheme https; host shop.example.com; port 8443; path /cart/items; query id=42&sort=asc; fragment reviews. The fragment (#reviews) is never sent to the server.",
+      "explanation": "The port appears only because 8443 is not HTTPS's default of 443. The browser keeps the fragment and uses it to jump to a spot in the page."
+    },
+    {
+      "id": "http-q3",
+      "type": "mcq",
+      "prompt": "A server responds with 404. What does that mean?",
+      "choices": [
+        "The server crashed",
+        "The requested resource was not found",
+        "You need to log in",
+        "The page moved permanently"
+      ],
+      "answerIndex": 1,
+      "explanation": "404 Not Found is a 4xx client error. A crash would be a 5xx such as 500, login required is 401, and a permanent move is 301 or 308."
+    },
+    {
+      "id": "http-q4",
+      "type": "mcq",
+      "prompt": "Why does HTTP/1.1 require the Host header?",
+      "choices": [
+        "So the server can find your IP address",
+        "So one server (one IP) can host many websites and know which one you want",
+        "So the request can be encrypted",
+        "So the browser can cache the page"
+      ],
+      "answerIndex": 1,
+      "explanation": "Many sites can share one IP address. The TCP connection only shows the IP and port, so Host tells the server which site the request is for."
+    },
+    {
+      "id": "http-q5",
+      "type": "teachback",
+      "prompt": "Explain HTTP like I'm 12. What does the browser actually say to the server, and what comes back?",
+      "keyPointIds": [
+        "kp-http-reqresp",
+        "kp-http-request",
+        "kp-http-status"
+      ]
+    },
+    {
+      "id": "http-q6",
+      "type": "followup",
+      "prompt": "Let's talk about HTTP itself.",
+      "chain": [
+        {
+          "prompt": "What goes into an HTTP request?",
+          "keyPointIds": [
+            "kp-http-request",
+            "kp-http-host"
+          ]
+        },
+        {
+          "prompt": "What changed in HTTP/2 and HTTP/3?",
+          "keyPointIds": [
+            "kp-http-versions"
+          ]
+        },
+        {
+          "prompt": "If HTTP is stateless, how does a site remember you're logged in?",
+          "keyPointIds": [
+            "kp-http-stateless"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "http-q7",
+      "type": "order",
+      "prompt": "Order one HTTP exchange for a web page, once the connection is open.",
+      "steps": [
+        "The browser builds a request: method, path, version and headers such as Host",
+        "The request travels to the server over the open connection",
+        "The server reads the method, Host and path to decide what to return",
+        "The server sends a status line, headers and the HTML body",
+        "The browser parses the HTML and requests linked files such as CSS, JavaScript and images"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "MDN: Overview of HTTP",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview"
+    },
+    {
+      "title": "RFC 9112: HTTP/1.1",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112.html"
+    },
+    {
+      "title": "RFC 9114: HTTP/3",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114.html"
+    },
+    {
+      "title": "MDN: What is a URL?",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL"
+    }
+  ],
+  "uncertain": [
+    "HTTP/2 and HTTP/3 have no Host header. They use the :authority pseudo-header instead, so the Host rule is specific to HTTP/1.1.",
+    "MDN's HTTP overview still calls QUIC an experiment. That text is out of date: QUIC is RFC 9000 and HTTP/3 is RFC 9114.",
+    "HTTP/2 removed HTTP-level head-of-line blocking but not TCP-level blocking. HTTP/3 over QUIC removes the TCP-level kind too (RFC 9114 section 1.1)."
+  ]
+}

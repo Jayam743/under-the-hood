@@ -1,0 +1,185 @@
+{
+  "id": "ip-address",
+  "title": "IP addresses",
+  "track": "url",
+  "prereqs": [],
+  "summary": "An IP address is the number that tells the internet where to deliver data, a bit like a street address for a device. The older kind (IPv4) looks like 192.0.2.1 and the newer kind (IPv6) looks like 2001:db8::1. Routers pass your data along from one to the next until it reaches the device with that address.",
+  "keyPoints": [
+    {
+      "id": "kp-ip-unique",
+      "text": "An IP address is a number that identifies a device on an IP network so packets can be delivered to it.",
+      "synonyms": [
+        "internet address",
+        "device address",
+        "network address",
+        "ip number",
+        "host address"
+      ]
+    },
+    {
+      "id": "kp-ip-v4",
+      "text": "IPv4 addresses are 32 bits long, usually written as four numbers from 0 to 255 separated by dots, like 192.0.2.1.",
+      "synonyms": [
+        "ipv4",
+        "32-bit address",
+        "dotted decimal",
+        "four octets",
+        "about 4.3 billion addresses"
+      ]
+    },
+    {
+      "id": "kp-ip-v6",
+      "text": "IPv6 addresses are 128 bits long, written as hex groups separated by colons, like 2001:db8::1; IPv6 exists largely because there are not enough IPv4 addresses.",
+      "synonyms": [
+        "ipv6",
+        "128-bit address",
+        "hexadecimal address",
+        "colon notation",
+        "address exhaustion",
+        "ran out of addresses"
+      ]
+    },
+    {
+      "id": "kp-ip-private",
+      "text": "The ranges 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are private: any home or office network can reuse them, and they are not routed on the public internet.",
+      "synonyms": [
+        "private ip",
+        "rfc 1918",
+        "local ip",
+        "lan address",
+        "internal address",
+        "192.168"
+      ]
+    },
+    {
+      "id": "kp-ip-nat",
+      "text": "A home router usually lets many devices with private addresses share one public address by rewriting addresses on the way out and back (NAT).",
+      "synonyms": [
+        "nat",
+        "network address translation",
+        "public ip",
+        "router translation",
+        "shared address"
+      ]
+    },
+    {
+      "id": "kp-ip-routing",
+      "text": "Routers forward a packet hop by hop toward its destination address, and each hop lowers a counter (TTL in IPv4, Hop Limit in IPv6) so a lost packet cannot loop forever.",
+      "synonyms": [
+        "routing",
+        "hops",
+        "next hop",
+        "ttl",
+        "hop limit",
+        "packet forwarding"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "ip-address-q1",
+      "type": "mcq",
+      "prompt": "How many bits long is an IPv4 address?",
+      "choices": [
+        "16",
+        "32",
+        "64",
+        "128"
+      ],
+      "answerIndex": 1,
+      "explanation": "IPv4 addresses are 32 bits (four 8-bit numbers). IPv6 raised this to 128 bits."
+    },
+    {
+      "id": "ip-address-q2",
+      "type": "mcq",
+      "prompt": "Which of these addresses is in a private (RFC 1918) range?",
+      "choices": [
+        "172.32.0.1",
+        "172.20.4.1",
+        "8.8.8.8",
+        "1.1.1.1"
+      ],
+      "answerIndex": 1,
+      "explanation": "The private 172 block is 172.16.0.0 to 172.31.255.255, so 172.20.4.1 is private and 172.32.0.1 is not. 8.8.8.8 and 1.1.1.1 are public DNS resolvers."
+    },
+    {
+      "id": "ip-address-q3",
+      "type": "teachback",
+      "prompt": "Explain what an IP address is and how a packet finds its way to one, like I'm 12.",
+      "keyPointIds": [
+        "kp-ip-unique",
+        "kp-ip-v4",
+        "kp-ip-routing"
+      ]
+    },
+    {
+      "id": "ip-address-q4",
+      "type": "followup",
+      "prompt": "Let's talk about IPv4 and IPv6.",
+      "chain": [
+        {
+          "prompt": "Why did we need IPv6 at all?",
+          "keyPointIds": [
+            "kp-ip-v4",
+            "kp-ip-v6"
+          ]
+        },
+        {
+          "prompt": "Okay, so how has IPv4 kept working with billions of devices online?",
+          "keyPointIds": [
+            "kp-ip-private",
+            "kp-ip-nat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ip-address-q5",
+      "type": "order",
+      "prompt": "Put these in order for an IPv4 packet going from your laptop at home to a web server.",
+      "steps": [
+        "The laptop sends the packet, addressed to the server's IP, to its default gateway (the home router)",
+        "The home router swaps the laptop's private source address for its own public address (NAT)",
+        "Routers across the internet forward the packet hop by hop, each lowering its TTL by one",
+        "The packet reaches the router in front of the server's network",
+        "The server with the destination IP address receives the packet"
+      ]
+    },
+    {
+      "id": "ip-address-q6",
+      "type": "mcq",
+      "prompt": "A router receives a packet and its TTL (or Hop Limit) drops to 0. What happens?",
+      "choices": [
+        "The router discards the packet",
+        "The router resets the TTL to 64 and forwards it",
+        "The router sends it back to the sender unchanged",
+        "The router delivers it to the closest server"
+      ],
+      "answerIndex": 0,
+      "explanation": "The counter exists so packets caught in a routing loop die out instead of circling forever. A router drops a packet whose counter reaches zero."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MDN Glossary: IP Address",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/IP_Address"
+    },
+    {
+      "title": "RFC 8200: Internet Protocol, Version 6 (IPv6) Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.html"
+    },
+    {
+      "title": "RFC 1918: Address Allocation for Private Internets",
+      "url": "https://www.rfc-editor.org/rfc/rfc1918.html"
+    },
+    {
+      "title": "what-happens-when (CC0), alex/what-happens-when on GitHub",
+      "url": "https://github.com/alex/what-happens-when"
+    }
+  ],
+  "uncertain": [
+    "NAT is described in simplified form. Carrier-grade NAT (100.64.0.0/10) and IPv6 networks that need no NAT also exist.",
+    "\"Identifies a device\" is a simplification: strictly, an address belongs to a network interface, and one device can have several addresses.",
+    "Routers usually send an ICMP \"Time Exceeded\" message when they drop a packet whose TTL ran out (traceroute relies on this). That detail is left out of the answer."
+  ]
+}

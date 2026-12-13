@@ -1,0 +1,217 @@
+{
+  "id": "tcp-udp",
+  "title": "TCP and UDP",
+  "track": "url",
+  "prereqs": [
+    "ports"
+  ],
+  "summary": "TCP and UDP are two ways to send data between programs. TCP is like registered mail: it sets up a connection first, numbers everything, and resends anything that gets lost, so data arrives complete and in order. UDP is like dropping postcards in the mail: faster and simpler, but nothing checks that they all arrive.",
+  "keyPoints": [
+    {
+      "id": "kp-tu-tcp-reliable",
+      "text": "TCP gives a reliable, in-order stream of bytes: it numbers the data, the receiver acknowledges it, and lost data is resent.",
+      "synonyms": [
+        "reliable",
+        "in order",
+        "retransmission",
+        "acknowledgments",
+        "sequence numbers",
+        "byte stream"
+      ]
+    },
+    {
+      "id": "kp-tu-handshake",
+      "text": "TCP opens a connection with a three-way handshake: SYN, SYN-ACK, ACK.",
+      "synonyms": [
+        "three-way handshake",
+        "syn syn-ack ack",
+        "3whs",
+        "connection setup",
+        "handshake"
+      ]
+    },
+    {
+      "id": "kp-tu-handshake-cost",
+      "text": "The TCP handshake costs one round trip before the client can send its first request.",
+      "synonyms": [
+        "round trip",
+        "rtt",
+        "latency",
+        "setup delay",
+        "1 rtt"
+      ]
+    },
+    {
+      "id": "kp-tu-udp",
+      "text": "UDP sends separate datagrams with very little overhead and no guarantee of delivery, ordering or duplicate protection.",
+      "synonyms": [
+        "datagram",
+        "connectionless",
+        "no guarantee",
+        "best effort",
+        "lightweight",
+        "unreliable"
+      ]
+    },
+    {
+      "id": "kp-tu-when",
+      "text": "TCP suits web pages and file transfers where every byte matters; UDP suits DNS queries, games and live voice or video, where speed matters and the app handles loss itself.",
+      "synonyms": [
+        "use cases",
+        "when to use udp",
+        "streaming",
+        "gaming",
+        "dns uses udp",
+        "real-time"
+      ]
+    },
+    {
+      "id": "kp-tu-congestion",
+      "text": "TCP also does flow control and congestion control (such as slow start) so it does not swamp the receiver or the network.",
+      "synonyms": [
+        "congestion control",
+        "flow control",
+        "slow start",
+        "congestion window",
+        "cwnd",
+        "receive window"
+      ]
+    },
+    {
+      "id": "kp-tu-quic",
+      "text": "QUIC builds reliable, encrypted streams on top of UDP, and HTTP/3 runs on QUIC.",
+      "synonyms": [
+        "quic",
+        "http/3",
+        "udp-based transport",
+        "h3",
+        "reliability over udp"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "tcp-udp-q1",
+      "type": "order",
+      "prompt": "Order the start of a TCP connection from a browser to a web server.",
+      "steps": [
+        "The client sends a SYN with its initial sequence number",
+        "The server replies with a SYN-ACK: its own sequence number plus an acknowledgment of the client's",
+        "The client sends an ACK acknowledging the server's sequence number",
+        "The client sends its first application data (for example the TLS ClientHello or an HTTP request)"
+      ]
+    },
+    {
+      "id": "tcp-udp-q2",
+      "type": "mcq",
+      "prompt": "Which of these does UDP NOT guarantee?",
+      "choices": [
+        "That datagrams carry port numbers",
+        "That datagrams arrive, arrive once, and arrive in order",
+        "That each datagram has a checksum field",
+        "That datagrams can be sent without setting up a connection"
+      ],
+      "answerIndex": 1,
+      "explanation": "RFC 768: delivery and duplicate protection are not guaranteed. UDP does carry ports and a checksum field, and it needs no connection setup."
+    },
+    {
+      "id": "tcp-udp-q3",
+      "type": "teachback",
+      "prompt": "Explain the difference between TCP and UDP like I'm 12.",
+      "keyPointIds": [
+        "kp-tu-tcp-reliable",
+        "kp-tu-udp",
+        "kp-tu-when"
+      ]
+    },
+    {
+      "id": "tcp-udp-q4",
+      "type": "followup",
+      "prompt": "Why does loading a web page traditionally use TCP?",
+      "chain": [
+        {
+          "prompt": "What does TCP give the browser that it needs?",
+          "keyPointIds": [
+            "kp-tu-tcp-reliable",
+            "kp-tu-handshake"
+          ]
+        },
+        {
+          "prompt": "Okay, and why not UDP? It's faster.",
+          "keyPointIds": [
+            "kp-tu-udp",
+            "kp-tu-when"
+          ]
+        },
+        {
+          "prompt": "But HTTP/3 does run over UDP. How does that work?",
+          "keyPointIds": [
+            "kp-tu-quic"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tcp-udp-q5",
+      "type": "mcq",
+      "prompt": "Which of these is usually sent over UDP?",
+      "choices": [
+        "A normal DNS query",
+        "An HTTP/1.1 request",
+        "An SSH session",
+        "A large file download over HTTP/2"
+      ],
+      "answerIndex": 0,
+      "explanation": "Standard DNS queries are small and use UDP port 53. HTTP/1.1, HTTP/2 and SSH run over TCP."
+    },
+    {
+      "id": "tcp-udp-q6",
+      "type": "mcq",
+      "prompt": "A TCP segment carrying part of a web page gets lost. What happens?",
+      "choices": [
+        "The sender notices it was not acknowledged and sends it again",
+        "The page loads with a gap where the data was",
+        "The receiver asks DNS for a new IP address",
+        "The connection switches to UDP"
+      ],
+      "answerIndex": 0,
+      "explanation": "TCP detects loss through sequence numbers and missing acknowledgments, then retransmits. Its congestion control also slows the sending rate."
+    },
+    {
+      "id": "tcp-udp-q7",
+      "type": "mcq",
+      "prompt": "According to RFC 9293, what is the main reason TCP uses a three-way handshake?",
+      "choices": [
+        "To encrypt the connection",
+        "To stop old duplicate connection requests from causing confusion",
+        "To look up the server's IP address",
+        "To pick which HTTP version to use"
+      ],
+      "answerIndex": 1,
+      "explanation": "Each side must send its own starting sequence number and see it acknowledged, which guards against stale duplicate SYNs. Encryption is TLS's job, and HTTP version choice happens later."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 9293: Transmission Control Protocol (TCP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    },
+    {
+      "title": "RFC 768: User Datagram Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html"
+    },
+    {
+      "title": "RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport",
+      "url": "https://www.rfc-editor.org/rfc/rfc9000.html"
+    },
+    {
+      "title": "MDN: Populating the page: how browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work"
+    }
+  ],
+  "uncertain": [
+    "TCP Fast Open (RFC 7413) can send data in the SYN, which skips the handshake round trip on repeat connections. It is rarely deployed for web traffic.",
+    "DNS can also run over TCP, and video streaming such as YouTube or Netflix often uses TCP or QUIC rather than raw UDP. The \"UDP for streaming\" rule of thumb is a simplification.",
+    "Congestion control algorithms (Reno, CUBIC, BBR) vary by OS and configuration."
+  ]
+}

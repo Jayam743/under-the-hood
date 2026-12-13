@@ -1,0 +1,206 @@
+{
+  "id": "dns",
+  "title": "DNS: turning names into addresses",
+  "track": "url",
+  "prereqs": [
+    "ip-address"
+  ],
+  "summary": "Computers find each other by IP address, but people remember names like example.com. DNS is the internet's phone book that looks up a name and gives back its IP address. Answers get saved for a while (cached) so repeat lookups are fast.",
+  "keyPoints": [
+    {
+      "id": "kp-dns-purpose",
+      "text": "DNS (the Domain Name System) translates names like example.com into IP addresses.",
+      "synonyms": [
+        "domain name system",
+        "name lookup",
+        "name resolution",
+        "phone book of the internet",
+        "hostname to ip"
+      ]
+    },
+    {
+      "id": "kp-dns-cache",
+      "text": "An answer may already be cached before anything leaves your machine: in the browser, then in the operating system's stub resolver, then at the recursive resolver.",
+      "synonyms": [
+        "dns cache",
+        "browser cache",
+        "os cache",
+        "stub resolver",
+        "cached answer",
+        "hosts file"
+      ]
+    },
+    {
+      "id": "kp-dns-recursive",
+      "text": "A recursive resolver, often run by your ISP or a public service like 1.1.1.1, does the work of finding the answer for you.",
+      "synonyms": [
+        "recursive resolver",
+        "dns resolver",
+        "isp resolver",
+        "recursor",
+        "1.1.1.1",
+        "8.8.8.8"
+      ]
+    },
+    {
+      "id": "kp-dns-hierarchy",
+      "text": "With nothing cached, the resolver asks a root server, which points it to the TLD server (for example .com), which points it to the domain's authoritative nameserver, which returns the record.",
+      "synonyms": [
+        "root server",
+        "tld server",
+        "authoritative nameserver",
+        "referral",
+        "iterative query",
+        "dns hierarchy"
+      ]
+    },
+    {
+      "id": "kp-dns-ttl",
+      "text": "Every DNS record has a TTL in seconds that says how long it may be cached before being looked up again.",
+      "synonyms": [
+        "time to live",
+        "ttl",
+        "cache duration",
+        "expiry",
+        "seconds to cache"
+      ]
+    },
+    {
+      "id": "kp-dns-records",
+      "text": "An A record holds an IPv4 address, an AAAA record holds an IPv6 address, and a CNAME record says one name is an alias for another.",
+      "synonyms": [
+        "a record",
+        "aaaa record",
+        "cname",
+        "alias",
+        "record type",
+        "resource record"
+      ]
+    },
+    {
+      "id": "kp-dns-transport",
+      "text": "Normal DNS queries usually go over UDP port 53; TCP port 53 is used when a response is too big for UDP and for zone transfers.",
+      "synonyms": [
+        "udp 53",
+        "port 53",
+        "dns over udp",
+        "truncated response",
+        "dns over tcp"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "dns-q1",
+      "type": "order",
+      "prompt": "Order the steps of a DNS lookup for example.com when nothing useful is cached.",
+      "steps": [
+        "The browser and operating system caches have no answer",
+        "The OS stub resolver sends the query to the recursive resolver",
+        "The resolver asks a root server, which refers it to the .com TLD servers",
+        "The resolver asks a .com TLD server, which refers it to example.com's authoritative nameservers",
+        "The resolver asks the authoritative nameserver and gets the A record",
+        "The resolver caches the answer for the record's TTL",
+        "The resolver returns the IP address to your computer"
+      ]
+    },
+    {
+      "id": "dns-q2",
+      "type": "code",
+      "prompt": "Read this (trimmed) dig output. What IP address does example.com resolve to, and how long may a resolver cache it?",
+      "language": "text",
+      "code": "$ dig example.com A\n\n;; QUESTION SECTION:\n;example.com.            IN  A\n\n;; ANSWER SECTION:\nexample.com.     3600   IN  A   192.0.2.10\n\n;; Query time: 24 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)",
+      "answer": "192.0.2.10, cacheable for up to 3600 seconds (1 hour).",
+      "explanation": "In the answer section the columns are name, TTL in seconds, class (IN = internet), record type (A = IPv4) and value. The SERVER line shows the query went to the resolver at 192.168.1.1 on port 53."
+    },
+    {
+      "id": "dns-q3",
+      "type": "code",
+      "prompt": "Why are there two records in this answer, and what IP will the browser connect to?",
+      "language": "text",
+      "code": ";; ANSWER SECTION:\nwww.example.com.   300   IN  CNAME  example.com.\nexample.com.       3600  IN  A      192.0.2.10",
+      "answer": "www.example.com is a CNAME (alias) for example.com, so the resolver also looked up example.com's A record. The browser connects to 192.0.2.10.",
+      "explanation": "A CNAME points one name at another name, not at an IP. Resolving it means following the alias to a record that actually holds an address."
+    },
+    {
+      "id": "dns-q4",
+      "type": "mcq",
+      "prompt": "Which server is the final authority on the IP address for example.com?",
+      "choices": [
+        "The root nameserver",
+        "The .com TLD nameserver",
+        "example.com's authoritative nameserver",
+        "Your ISP's recursive resolver"
+      ],
+      "answerIndex": 2,
+      "explanation": "Root and TLD servers only point the way (referrals). The authoritative nameserver holds the domain's actual records. The recursive resolver just fetches and caches them."
+    },
+    {
+      "id": "dns-q5",
+      "type": "teachback",
+      "prompt": "Explain DNS like I'm 12. What problem does it solve and who does the looking-up?",
+      "keyPointIds": [
+        "kp-dns-purpose",
+        "kp-dns-recursive",
+        "kp-dns-hierarchy"
+      ]
+    },
+    {
+      "id": "dns-q6",
+      "type": "followup",
+      "prompt": "Suppose you just moved your website to a new server.",
+      "chain": [
+        {
+          "prompt": "You updated the DNS record an hour ago, but some users still reach the old server. Why?",
+          "keyPointIds": [
+            "kp-dns-ttl",
+            "kp-dns-cache"
+          ]
+        },
+        {
+          "prompt": "Okay. And why does DNS normally use UDP instead of TCP?",
+          "keyPointIds": [
+            "kp-dns-transport"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dns-q7",
+      "type": "mcq",
+      "prompt": "What does an AAAA record contain?",
+      "choices": [
+        "An IPv4 address",
+        "An IPv6 address",
+        "An alias to another hostname",
+        "The mail server for a domain"
+      ],
+      "answerIndex": 1,
+      "explanation": "A holds IPv4, AAAA holds IPv6 (four times the bits, hence four A's), CNAME is an alias, MX names mail servers."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Cloudflare Learning Center: What is DNS?",
+      "url": "https://www.cloudflare.com/learning/dns/what-is-dns/"
+    },
+    {
+      "title": "RFC 1035: Domain Names - Implementation and Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+    },
+    {
+      "title": "MDN: Populating the page: how browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work"
+    },
+    {
+      "title": "what-happens-when (CC0), alex/what-happens-when on GitHub",
+      "url": "https://github.com/alex/what-happens-when"
+    }
+  ],
+  "uncertain": [
+    "Cache layers differ by OS and browser. Some browsers run their own resolver or use DNS over HTTPS, and the hosts file is checked at different points on different systems.",
+    "People often say there are \"13 root servers\". There are 13 root server identities (a to m), each served by many anycast instances worldwide.",
+    "DNS over UDP: RFC 1035 sets a 512-byte UDP limit, but EDNS(0) (RFC 6891) lets bigger UDP responses through. DNS over TLS/HTTPS/QUIC use other ports and transports.",
+    "A resolver may cap or shorten TTLs, so \"cached for exactly the TTL\" is a simplification."
+  ]
+}

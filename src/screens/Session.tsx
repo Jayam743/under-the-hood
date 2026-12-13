@@ -9,6 +9,7 @@ import { QuestionView, type Outcome } from '../components/QuestionView.tsx'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons.tsx'
 
 const ratingName: Record<number, string> = { [Rating.Again]: 'Again', [Rating.Hard]: 'Hard', [Rating.Good]: 'Good', [Rating.Easy]: 'Easy' }
+const SCROLL_FALLBACK_MS = 500
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function Session() {
@@ -21,29 +22,52 @@ export function Session() {
   const slides = useRef<(HTMLElement | null)[]>([])
   const curRef = useRef(0)
   const focusSlide = useRef(false)
+  // True while a goTo scroll is animating: scroll events then say nothing about which card the user wants.
+  const programmatic = useRef(false)
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
   const total = queue.length
   const answered = Object.keys(results).length
   const finished = total > 0 && answered === total
 
   curRef.current = cur
 
+  const armSettle = useCallback(() => {
+    clearTimeout(settle.current)
+    settle.current = setTimeout(() => {
+      programmatic.current = false
+    }, SCROLL_FALLBACK_MS)
+  }, [])
+  useEffect(() => () => clearTimeout(settle.current), [])
+
   const goTo = useCallback(
     (i: number) => {
       const el = deck.current
       if (!el) return
       const n = Math.max(0, Math.min(total - 1, i))
+      // Ignore onScroll until scrollend (or, where it is unsupported, until scrolling has been quiet for SCROLL_FALLBACK_MS).
+      programmatic.current = true
+      armSettle()
       el.scrollTo({ left: n * el.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
       setCur(n)
     },
-    [total],
+    [total, armSettle],
   )
 
   // Swiping scrolls the deck; the slide nearest the left edge is the current one.
   const onScroll = () => {
     const el = deck.current
     if (!el || !el.clientWidth) return
+    if (programmatic.current) {
+      armSettle()
+      return
+    }
     const n = Math.round(el.scrollLeft / el.clientWidth)
     if (n !== curRef.current) setCur(Math.max(0, Math.min(total - 1, n)))
+  }
+
+  const onScrollEnd = () => {
+    clearTimeout(settle.current)
+    programmatic.current = false
   }
 
   // Left/right arrows move between cards, except where they belong to a text field.
@@ -130,6 +154,7 @@ export function Session() {
         aria-label="Question cards. Swipe or use the arrow keys to move between them."
         style={height ? { height } : undefined}
         onScroll={onScroll}
+        onScrollEnd={onScrollEnd}
       >
         {queue.map((id, i) => {
           const entry = questionIndex.get(id)

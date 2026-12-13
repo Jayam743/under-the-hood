@@ -17,9 +17,6 @@ export interface DayLog {
   o?: number
 }
 
-/** A time-zone jump can hide at most one calendar day, so a 2-day gap is bridged if under this many real hours. */
-const BRIDGE_HOURS = 36
-
 /** One end of an active day: the instant of a review and the UTC offset it was logged under. */
 interface Edge {
   ms: number
@@ -50,19 +47,15 @@ export function streakAndToday(logs: DayLog[], now: Date, nowOffset: number = ut
   const sorted = [...days.entries()].sort((a, b) => a[0] - b[0])
   // Flying east can push the local date forward by a whole day (review at 23:00, land, next review at 01:00
   // two "days" later but hours apart). So consecutive active days are linked when the calendar gap is 1, or
-  // when it is 2 and the user demonstrably changed time zone: both reviews carry a UTC offset, the offsets
-  // differ, and less than BRIDGE_HOURS of real time passed. Without that evidence (same zone, or a log with
-  // no offset) a 2-day gap is a genuinely skipped day and never bridges.
+  // when it is 2 and the later instant, read in the EARLIER review's UTC offset, still falls on the day right
+  // after the earlier review's day (so no real local day went by unreviewed). Offsets are east positive, so
+  // local ms = ms + o * 60000. This is DST-safe: a clock change that makes the offsets differ without a
+  // skipped day being hidden does not bridge. Logs with no offset never bridge.
   const linked = (earlierN: number, earlier: Edge, laterN: number, later: Edge) => {
     const gap = laterN - earlierN
     if (gap <= 1) return true
-    return (
-      gap === 2 &&
-      earlier.o !== undefined &&
-      later.o !== undefined &&
-      earlier.o !== later.o &&
-      later.ms - earlier.ms < BRIDGE_HOURS * 3_600_000
-    )
+    if (gap !== 2 || earlier.o === undefined || later.o === undefined) return false
+    return Math.floor((later.ms + earlier.o * 60_000) / 86_400_000) - earlierN <= 1
   }
   const tail = sorted[sorted.length - 1]
   if (!tail) return { streak: 0, today }

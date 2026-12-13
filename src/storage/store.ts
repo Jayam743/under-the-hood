@@ -1,85 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { Rating } from 'ts-fsrs'
-import { idbGet, idbSet, onDbVersionChange } from './idb.ts'
+import { idbGet, idbSet, idbUpdate, onDbVersionChange } from './idb.ts'
 import { dayKey, streakAndToday, utcOffsetMinutes } from './streak.ts'
 import { newStoredCard, review, type Graded, type StoredCard } from '../srs/schedule.ts'
+import { SCHEMA_VERSION, empty, mergeProgress, parseProgress, reconcile, type Progress, type ReviewEntry } from './merge.ts'
 import { conceptById, concepts, questionIndex } from '../content/index.ts'
 
 const KEY = 'progress'
-export const SCHEMA_VERSION = 1
 
-export interface ReviewEntry {
-  q: string
-  c: string
-  /** ISO time of the review. */
-  t: string
-  /** Local calendar day at review time ("Y-M-D"); keeps streaks stable across time-zone changes. */
-  d?: string
-  /** Local UTC offset in minutes (east positive) at review time; lets streaks tell a time-zone change from a skipped day. */
-  o?: number
-  /** 1 Again, 2 Hard, 3 Good, 4 Easy. */
-  rating: number
-  /** Confirmed ratio for rubric-graded questions. */
-  ratio?: number
-  /** Raw learner answer, kept so a later AI grader can re-grade it. */
-  answer?: string
-}
-
-export interface Progress {
-  v: number
-  cards: Record<string, StoredCard>
-  logs: ReviewEntry[]
-}
-
-const empty = (): Progress => ({ v: SCHEMA_VERSION, cards: {}, logs: [] })
-
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
-const isCount = (x: unknown): x is number => isNum(x) && Number.isInteger(x) && x >= 0
-const isDateStr = (x: unknown): x is string => typeof x === 'string' && !Number.isNaN(Date.parse(x))
-
-function validCard(c: unknown): c is StoredCard {
-  if (typeof c !== 'object' || c === null) return false
-  const r = c as Record<string, unknown>
-  return (
-    isDateStr(r.due) &&
-    isNum(r.stability) &&
-    isNum(r.difficulty) &&
-    isCount(r.scheduled_days) &&
-    isCount(r.learning_steps) &&
-    isCount(r.reps) &&
-    isCount(r.lapses) &&
-    isCount(r.state) &&
-    r.state <= 3 &&
-    (r.last_review === undefined || isDateStr(r.last_review))
-  )
-}
-
-function validLog(l: unknown): l is ReviewEntry {
-  if (typeof l !== 'object' || l === null) return false
-  const r = l as Record<string, unknown>
-  return (
-    typeof r.q === 'string' &&
-    typeof r.c === 'string' &&
-    isDateStr(r.t) &&
-    (r.d === undefined || (typeof r.d === 'string' && /^\d{1,5}-\d{1,2}-\d{1,2}$/.test(r.d))) &&
-    (r.o === undefined || (isNum(r.o) && Number.isInteger(r.o) && Math.abs(r.o) <= 1440)) &&
-    isCount(r.rating) &&
-    r.rating >= 1 &&
-    r.rating <= 4 &&
-    (r.ratio === undefined || isNum(r.ratio)) &&
-    (r.answer === undefined || typeof r.answer === 'string')
-  )
-}
-
-/** Returns a clean Progress or null when the input is not usable. Drops malformed entries. */
-export function parseProgress(raw: unknown): Progress | null {
-  if (typeof raw !== 'object' || raw === null) return null
-  const r = raw as Record<string, unknown>
-  if (r.v !== SCHEMA_VERSION || typeof r.cards !== 'object' || r.cards === null || !Array.isArray(r.logs)) return null
-  // fromEntries defines own properties, so a "__proto__" key cannot swap the object's prototype.
-  const cards: Record<string, StoredCard> = Object.fromEntries(Object.entries(r.cards).filter(([, v]) => validCard(v)))
-  return { v: SCHEMA_VERSION, cards, logs: r.logs.filter(validLog) }
-}
+export { SCHEMA_VERSION, mergeProgress, parseProgress, type Progress, type ReviewEntry }
 
 // In-memory copy, rendered synchronously; IndexedDB is the durable mirror.
 let state: Progress = empty()
@@ -116,42 +45,8 @@ const notifyOthers = (type: 'saved' | 'replaced') => {
   }
 }
 
-const newer = (a: StoredCard, b: StoredCard): StoredCard => {
-  const ta = a.last_review ? Date.parse(a.last_review) : -1
-  const tb = b.last_review ? Date.parse(b.last_review) : -1
-  if (ta !== tb) return ta > tb ? a : b
-  return b.reps > a.reps ? b : a
-}
-
-/** Union of two progress sets: per card the more recently reviewed state wins, logs are unioned by (question, time). */
-export function mergeProgress(a: Progress, b: Progress): Progress {
-  const cards: Record<string, StoredCard> = { ...a.cards }
-  for (const [id, c] of Object.entries(b.cards)) {
-    const mine = Object.hasOwn(cards, id) ? cards[id] : undefined
-    cards[id] = mine ? newer(mine, c) : c
-  }
-  const seen = new Set<string>()
-  const logs = [...a.logs, ...b.logs]
-    .filter((l) => {
-      const k = `${l.q}|${l.t}`
-      if (seen.has(k)) return false
-      seen.add(k)
-      return true
-    })
-    .sort((x, y) => Date.parse(x.t) - Date.parse(y.t))
-  return { v: SCHEMA_VERSION, cards, logs }
-}
-
 async function readStored(): Promise<Progress | null> {
   return parseProgress(await idbGet<unknown>(KEY))
-}
-
-/** Pull in whatever other tabs saved. Cheap no-op if storage is unavailable. */
-async function reloadFromDb(replace = false) {
-  const stored = await readStored()
-  if (!stored) return
-  state = replace ? stored : mergeProgress(state, stored)
-  emit()
 }
 
 export async function initStore(): Promise<void> {
@@ -165,14 +60,14 @@ export async function initStore(): Promise<void> {
   if (typeof BroadcastChannel !== 'undefined') {
     try {
       channel = new BroadcastChannel(CHANNEL)
-      channel.onmessage = (e: MessageEvent) => void reloadFromDb((e.data as { type?: string } | null)?.type === 'replaced')
+      channel.onmessage = () => reloadFromDb()
     } catch {
       channel = null
     }
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void reloadFromDb()
+      if (document.visibilityState === 'visible') reloadFromDb()
     })
   }
   try {
@@ -183,20 +78,38 @@ export async function initStore(): Promise<void> {
   }
 }
 
-// Saves run one at a time. Each non-replacing save first merges what other tabs wrote, so tabs never clobber each other.
+// Saves and reloads run one at a time on this chain, so a review recorded mid-reload is never lost.
+// Every pass reconciles with what is stored first (see reconcile): tabs never clobber each other, and a
+// Replace import (newer epoch) is adopted rather than merged back, even by a stale tab with no channel message.
 let saveChain: Promise<void> = Promise.resolve()
 function persist(replace = false) {
   saveChain = saveChain.then(async () => {
-    if (!replace) {
-      const stored = await readStored()
-      if (stored) {
-        state = mergeProgress(state, stored)
-        emit()
-      }
+    // Read + reconcile + write happen in one IDB transaction, so two tabs can never both reconcile against the same snapshot.
+    // For a replace, our newer epoch makes reconcile keep local and only fold in stored reviews made after it.
+    const res = await idbUpdate(KEY, (raw) => {
+      const stored = parseProgress(raw)
+      return stored ? reconcile(state, stored) : state
+    })
+    if (res.ok && res.value) {
+      // Reviews recorded while the transaction was pending are in `state` already; union keeps them.
+      state = reconcile(state, res.value)
+      emit()
     }
-    const ok = await idbSet(KEY, state)
-    setStatus(ok ? { saveFailed: false, dismissed: false } : { saveFailed: true, dismissed: false })
-    if (ok) notifyOthers(replace ? 'replaced' : 'saved')
+    setStatus(res.ok ? { saveFailed: false, dismissed: false } : { saveFailed: true, dismissed: false })
+    if (res.ok) notifyOthers(replace ? 'replaced' : 'saved')
+  })
+}
+
+/** Pull in whatever other tabs saved. Cheap no-op if storage is unavailable. */
+function reloadFromDb() {
+  saveChain = saveChain.then(async () => {
+    const stored = await readStored()
+    if (!stored) return
+    const before = state
+    state = reconcile(state, stored)
+    emit()
+    // Our replace epoch is newer than what is stored (a stale tab overwrote it): write ours back.
+    if ((before.epoch ?? 0) > (stored.epoch ?? 0)) persist(true)
   })
 }
 
@@ -224,7 +137,7 @@ export function recordReview(questionId: string, rating: Graded, extra: { ratio?
 }
 
 export function replaceProgress(p: Progress) {
-  state = p
+  state = { ...p, epoch: Math.max(Date.now(), (state.epoch ?? 0) + 1) }
   persist(true)
   emit()
 }
@@ -241,6 +154,8 @@ export function parseProgressJson(text: string): { ok: true; progress: Progress 
   }
   const progress = parseProgress(raw)
   if (!progress) return { ok: false, error: 'That file is not under-the-hood progress (wrong version or shape).' }
+  // A file's own epoch is never trusted: it could be stale or far in the future.
+  delete progress.epoch
   return { ok: true, progress }
 }
 

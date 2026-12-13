@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { conceptById, trackById } from '../content/index.ts'
 import { navigate } from '../nav.ts'
 import { useNow } from '../useNow.ts'
@@ -41,6 +41,16 @@ export function Today() {
   const [status, setStatus] = useState('')
   const [pending, setPending] = useState<Progress | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const importBtn = useRef<HTMLButtonElement>(null)
+  const importHeading = useRef<HTMLHeadingElement>(null)
+  const dialogWasOpen = useRef(false)
+
+  // Move focus into the import confirm when it opens, and back to the Import button when it closes.
+  useEffect(() => {
+    if (pending) importHeading.current?.focus()
+    else if (dialogWasOpen.current) importBtn.current?.focus()
+    dialogWasOpen.current = pending !== null
+  }, [pending])
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([exportProgressJson()], { type: 'application/json' }))
@@ -148,12 +158,12 @@ export function Today() {
         <p className="muted small">Progress lives on this device. Export it to back it up or move it.</p>
         <div className="flex flex-wrap gap-3">
           <button className="btn" onClick={download}>Export progress</button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Import progress</button>
+          <button ref={importBtn} className="btn" onClick={() => fileRef.current?.click()}>Import progress</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>
         {pending && (
           <div role="alertdialog" aria-labelledby="import-h" className="card flex flex-col gap-3">
-            <h3 id="import-h">Import this progress?</h3>
+            <h3 id="import-h" ref={importHeading} tabIndex={-1}>Import this progress?</h3>
             <p>
               File: {Object.keys(pending.cards).length} cards, {pending.logs.length} reviews. On this device: {currentCounts().cards} cards,{' '}
               {currentCounts().logs} reviews.
